@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.py[cod]
+BCCD_HMNC_004295_DeBai_5De.pdf
+data/raw/
+data/processed/
+results/artifacts/
+results/figures/
+results/tables/
+results/*.json

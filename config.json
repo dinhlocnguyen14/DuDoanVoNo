@@ -1,0 +1,8 @@
+{
+  "group": 7,
+  "seed": 2033,
+  "train_fraction": 0.6,
+  "val_fraction": 0.2,
+  "test_fraction": 0.2,
+  "stage": "person_a_data_eda_baseline"
+}
