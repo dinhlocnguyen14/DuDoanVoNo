@@ -31,6 +31,8 @@ Roadmap đã bao phủ B1–B10. Kế hoạch này bổ sung tiêu chí nghiệm
 
 ## 3. Phân công nhân sự
 
+**Cập nhật ngày 02/12/2026:** Nguyễn Đình Lộc phụ trách giao diện mô hình bằng Streamlit, tích hợp kết quả và chức năng xuất báo cáo. Phân công này bổ sung trách nhiệm giao diện; chưa xác định Nguyễn Đình Lộc thuộc vai trò A–D bên dưới.
+
 ### 3.1. Phương án nhóm 4 người
 
 Điền tên thật vào các vai trò A–D sau khi nhóm thống nhất. Mỗi người phụ trách cả mã, thực nghiệm, phân tích và phần báo cáo tương ứng.
@@ -380,3 +382,124 @@ Kiểm tra tái lập → Hồ sơ cuối → Bảo vệ
 - Đã có baseline xác suất hằng trên Val; chưa triển khai mô hình của B/C/D, chưa dùng Test để đánh giá.
 - Hướng dẫn chạy và bàn giao: [README.md](README.md).
 - Phần A còn lại sau khi B/C/D bàn giao: tích hợp mô hình, báo cáo tiến độ có kết quả GD/PLA, đánh giá cuối, hồ sơ đầy đủ và xác nhận chạy trên máy khác/Colab mới.
+
+## 9. Giao diện mô hình — Nguyễn Đình Lộc
+
+### Công nghệ đã thống nhất
+
+| Thành phần | Công nghệ |
+|---|---|
+| Giao diện | Streamlit |
+| Xử lý dữ liệu | pandas, NumPy |
+| Mô hình | scikit-learn hoặc mô hình tự cài đặt; các phần lõi bắt buộc của bài dùng mô hình NumPy tự cài đặt, scikit-learn dùng cho tiền xử lý và đối chứng |
+| Biểu đồ tương tác | Plotly (chốt cho mốc 07/12; dùng một thư viện biểu đồ tương tác) |
+| Xuất báo cáo | CSV, Excel; Matplotlib tạo hình tĩnh cho báo cáo |
+
+### Phạm vi bàn giao
+
+- Màn hình tổng quan dữ liệu, phân bố nhãn và các kết quả EDA đã có.
+- Màn hình chọn mô hình đã được tích hợp, xem cấu hình, chỉ số Val và biểu đồ so sánh. Hiển thị rõ baseline xác suất hằng khi chưa có mô hình huấn luyện.
+- Kết nối giao diện với bộ tiền xử lý và mô hình dùng chung; không fit lại tiền xử lý trên dữ liệu nhập hoặc tự chia lại dữ liệu.
+- Xuất bảng kết quả CSV/Excel và hình Matplotlib; kèm tên mô hình, split, seed, cấu hình và ngưỡng nếu áp dụng.
+- Hướng dẫn cài đặt, chạy giao diện và kiểm tra chức năng. Test chỉ được đưa vào báo cáo sau giai đoạn đánh giá cuối đã khóa cấu hình.
+
+### Kế hoạch tuần 07–13/12/2026
+
+| Thời gian | Công việc của Nguyễn Đình Lộc | Đầu ra nghiệm thu |
+|---|---|---|
+| 07/12 | Chốt bố cục và hợp đồng dữ liệu với A/B/C/D; chọn Altair hoặc Plotly | Danh sách màn hình, định dạng đầu vào và công nghệ biểu đồ |
+| 08–09/12 | Dựng giao diện Streamlit, kết nối dữ liệu và EDA hiện có | Chạy được màn hình tổng quan và baseline Val |
+| 10–11/12 | Tích hợp các mô hình đã bàn giao và bảng so sánh | Hiển thị đúng chỉ số từ bộ đánh giá chung; mô hình chưa bàn giao được ghi rõ trạng thái |
+| 12/12 | Hoàn thiện xuất CSV/Excel và hình Matplotlib; kiểm tra chéo | Tệp xuất mở được, số liệu khớp giao diện và kết quả nguồn |
+| 13/12 | Sửa lỗi, cập nhật hướng dẫn và bàn giao bản demo | Giao diện chạy lại được, có hướng dẫn và danh sách giới hạn còn lại |
+
+Phụ thuộc: A cung cấp dữ liệu, EDA và bộ đánh giá; B/C cung cấp mô hình và đầu ra dự đoán; D cung cấp các phép biến đổi đặc trưng. Nếu mô hình chưa sẵn sàng, bàn giao giao diện với baseline hiện có và ghi rõ trạng thái, không dùng kết quả mô phỏng làm kết quả thực nghiệm.
+
+## 10. Đặc tả bàn giao mốc 07/12/2026
+
+Chuẩn bị ngày 02/12/2026 cho mốc 07/12. Người phụ trách giao diện: **Nguyễn Đình Lộc**. Trạng thái: đã xác định bố cục, công nghệ và hợp đồng tích hợp dựa trên mã/đầu ra hiện có; chưa triển khai Streamlit, chưa có xác nhận kiểm tra chéo của A/B/C/D. Đây là đặc tả triển khai, không phải kết quả mô hình mới.
+
+### 10.1. Công nghệ và phạm vi phiên bản đầu
+
+- Streamlit cho giao diện; pandas/NumPy xử lý bảng và mảng.
+- Chọn **Plotly** cho biểu đồ tương tác: kế hoạch dùng chung cho so sánh chỉ số, ROC, phân bố điểm và đường học. Matplotlib tiếp tục tạo hình tĩnh cho báo cáo.
+- CSV xuất UTF-8 BOM để thuận tiện mở trong Excel; Excel dùng `.xlsx`, dự kiến engine `openpyxl`. Phiên bản các thư viện giao diện sẽ được kiểm tra và khóa khi cài đặt ở mốc 08–09/12, chưa thay môi trường đã kiểm chứng của pipeline.
+- Phiên bản đầu đọc kết quả có sẵn; việc huấn luyện thực hiện qua pipeline. Không huấn luyện lại khi người dùng đổi màn hình hoặc bộ lọc.
+- Chức năng nhập khách hàng mới và dự đoán trực tiếp chưa thuộc bản đầu vì chưa có mô hình huấn luyện bàn giao.
+
+### 10.2. Bố cục và luồng sử dụng
+
+Thanh bên: tên đề tài, Nhóm 07, người phụ trách, điều hướng bốn màn hình. Màn hình kết quả có bộ chọn thí nghiệm và hiển thị tập đánh giá Val. Thông tin kỹ thuật chi tiết đặt trong phần mở rộng; vùng chính ưu tiên kết quả và giải thích.
+
+| Màn hình | Nội dung chính | Thao tác và trạng thái |
+|---|---|---|
+| Tổng quan dữ liệu | Quy mô, tỷ lệ vỡ nợ, bảng chia tập, nguồn dữ liệu và thời điểm chạy | Đọc số lượng cả ba tập từ bảng thống kê đã có; không tải dữ liệu Test |
+| Khám phá dữ liệu | 5 hình EDA trên Train, nhận xét tương ứng, từ điển dữ liệu và kiểm tra chất lượng | Chọn hình/bảng; thiếu đầu ra thì hiện tên đầu ra cần tạo và hướng dẫn chạy pipeline |
+| Kết quả mô hình | Mô hình, cấu hình, AUC/Gini/KS, ma trận nhầm lẫn, chi phí; log-loss/Brier cho mô hình xác suất | Chọn mô hình sẵn có; baseline ghi rõ “Xác suất hằng”; Logistic/PLA/MLP chưa bàn giao hiện trạng thái chưa sẵn sàng |
+| So sánh và xuất báo cáo | Bảng so sánh các thí nghiệm cùng split/bộ chia, biểu đồ chỉ số, lựa chọn tệp xuất | CSV cho từng bảng; Excel nhiều sheet; hình PNG từ Matplotlib; chỉ xuất dữ liệu đang được chọn và mô tả phạm vi |
+
+Luồng mặc định: Tổng quan → EDA → Kết quả baseline Val → Xuất báo cáo. Khi có mô hình mới, bổ sung vào danh sách thí nghiệm đã kiểm tra. Không đặt nút mở Test ở bản phát triển.
+
+### 10.3. Ánh xạ đầu vào hiện có
+
+Các đường dẫn tính từ thư mục gốc dự án, không phụ thuộc thư mục gọi lệnh.
+
+| Nguồn | Cách sử dụng |
+|---|---|
+| `config.json`, `results/run_metadata.json` | Nhóm, seed, giai đoạn, thời điểm chạy, dấu vết nguồn và bộ chia |
+| `results/tables/split_summary.csv` | Cột `split,rows,non_default,default,default_rate` cho màn hình tổng quan |
+| `results/tables/data_dictionary.csv`, `train_quality.csv` | Từ điển và chất lượng dữ liệu; cả hai nằm trong `results/tables/` |
+| `results/figures/fig_1_*.png`, `results/tables/eda_observations.csv` | Ghép nhận xét với hình bằng cột `figure`; EDA có nhãn chỉ thuộc Train |
+| `results/tables/baseline_val_metrics.csv` | Chỉ số baseline, ngưỡng, tên mô hình, split và seed |
+| `results/tables/baseline_val_predictions.csv` | Hiện có đúng `ID,y,pd`; bộ đọc bổ sung `threshold` từ bảng metrics và tính `predicted = (pd >= threshold)` trong bộ nhớ |
+| `data/processed/split_manifest.csv`, `val.csv` | Kiểm tra ID/thứ tự Val và đối chiếu `y` với cột `default`; không dùng ID làm đặc trưng |
+| `data/processed/schema.json` | Kiểm tra schema, seed và dấu vết bộ chia |
+
+Không ghi đè CSV baseline để ép khớp hợp đồng mới. Bộ đọc giao diện chuẩn hóa đầu ra cũ khi nạp và giữ nguyên nguồn.
+
+### 10.4. Hợp đồng bàn giao mô hình và kết quả
+
+Giữ nguyên giao diện mô hình và tên trường đã công bố trong README; các quy ước dưới đây bổ sung cho bộ đọc giao diện.
+
+| Thành phần | Hợp đồng |
+|---|---|
+| Đầu vào mô hình | `X` hai chiều, hữu hạn, đúng thứ tự đặc trưng; `y` một chiều 0/1. PLA tự chuyển nhãn nội bộ sang ±1 |
+| Mô hình tự cài đặt | `fit(X, y)`, `predict(X)`; Logistic/MLP có `predict_proba(X)` trả PD lớp 1 dạng `(n,)`; PLA có `decision_function(X)` trả `(n,)` |
+| Đối chứng scikit-learn | Adapter lấy cột xác suất ứng với lớp `1` trong `classes_`, không giả định mọi đầu ra `predict_proba` là vector |
+| Định danh thí nghiệm | `experiment_id` duy nhất, `model`, `algorithm`, `feature_set`, `split`, `seed`, `hyperparameters`, `environment`; bổ sung `source_sha256`, `split_manifest_sha256` để kiểm tra khả năng so sánh |
+| Bảng chỉ số | Một dòng mỗi thí nghiệm/ngưỡng, tên chỉ số khớp `binary_metrics`; dùng `experiment_id` để liên kết cấu hình và dự đoán |
+| Dự đoán Logistic/MLP | Cột theo thứ tự `ID,y,pd,predicted,threshold`; PD hữu hạn trong [0,1] |
+| Dự đoán PLA/Pocket | Cột theo thứ tự `ID,y,decision,predicted,threshold`; điểm hữu hạn, ngưỡng mặc định 0; log-loss/Brier để trống và hiện “Không áp dụng” |
+| Quy tắc quyết định | `predicted = (score >= threshold)` trả 0/1; threshold là số hữu hạn. Cho phép ngưỡng lớn hơn 1 cho phương án không gắn cờ của bộ chọn ngưỡng xác suất |
+| Đường học | CSV riêng: `experiment_id,epoch,train_loss,val_loss`; khi không có log thì hiện “Chưa có đường học”, không tạo dữ liệu giả |
+| Đặc trưng của D | Bàn giao phép biến đổi đã fit trên Train, danh sách/thứ tự tên cột, ID hàng và mã bộ đặc trưng; cùng phép biến đổi dùng cho Val |
+
+Mỗi thí nghiệm mới dự kiến lưu tại `results/experiments/<experiment_id>/` gồm `metadata.json`, `metrics.csv`, `predictions.csv`, và `learning_curve.csv` nếu có. Thư mục này là quy ước cho bước triển khai tiếp theo, chưa có đầu ra thực nghiệm mới. Baseline hiện tại vẫn đọc từ các đường dẫn ở mục 10.3.
+
+Trước khi đưa một thí nghiệm vào danh sách sẵn sàng, bộ đọc phải kiểm tra:
+
+1. Metadata và các tệp bắt buộc có đủ; seed chính, hash nguồn và hash bộ chia khớp dự án. Seed phụ nếu có được ghi riêng.
+2. Đủ 6.000 ID Val duy nhất, đúng thứ tự manifest; nhãn khớp `val.csv`, điểm và ngưỡng hợp lệ; nhãn dự đoán khớp quy tắc quyết định.
+3. Tính lại chỉ số bằng `src.evaluate.binary_metrics`; số đếm khớp chính xác, chỉ số thực khớp trong dung sai `1e-8`.
+4. Không hiển thị thí nghiệm lỗi như kết quả hợp lệ; chỉ rõ tệp/trường cần sửa. Thiếu một mô hình không làm mất màn hình EDA hoặc baseline.
+
+Nếu có thao tác thử ngưỡng trên Val ở bước tích hợp, ghi rõ “Ngưỡng thử trên Val”, tính lại bằng bộ đánh giá chung và không ghi đè ngưỡng chính thức. Với PLA không hiển thị điểm quyết định như xác suất vỡ nợ.
+
+### 10.5. Hợp đồng xuất báo cáo và nghiệm thu
+
+- CSV: tải riêng bảng chỉ số hoặc dự đoán; kèm `experiment_id`, `model`, `split`, `seed`, `threshold` để truy vết.
+- Excel: các sheet `Metrics`, `Predictions`, `Config`, `DataSummary`; cấu hình lồng nhau lưu dạng chuỗi JSON. Giá trị không áp dụng để trống, không thay bằng 0.
+- Hình PNG: tiêu đề có mô hình, split và ngưỡng nếu liên quan; trục có nhãn; số liệu khớp bảng xuất. Không đưa loss của các mô hình có định nghĩa khác nhau lên cùng biểu đồ so sánh trực tiếp.
+- Bộ lọc bảng dự đoán chỉ thay đổi phạm vi xem/xuất; các chỉ số tổng thể vẫn ghi rõ tính trên toàn bộ Val. Muốn xuất tập con phải ghi rõ phạm vi trong báo cáo.
+- Giao diện đọc kết quả, không sửa split, tệp nguồn hay mô hình; bảng thống kê Test có sẵn được phép hiển thị nhưng dự đoán/chỉ số Test chỉ xuất sau giai đoạn đánh giá cuối.
+
+Mốc 07/12 đã có đủ đặc tả màn hình, lựa chọn Plotly và định dạng bàn giao để bắt đầu lập trình. Nghiệm thu chạy ứng dụng, xuất Excel/CSV/PNG và kiểm tra chéo với các thành viên sẽ thực hiện ở các mốc 08–13/12; chưa đánh dấu các việc này hoàn thành.
+
+## 11. Triển khai giao diện theo đặc tả
+
+- Đã xây dựng `streamlit_app.py` với bốn màn hình; cấu hình giao diện ở `.streamlit/config.toml`.
+- `src/dashboard.py` đọc và kiểm tra kết quả, thích nghi định dạng baseline cũ trong bộ nhớ, xuất CSV/Excel/PNG. Không thay đổi bộ chia hoặc tệp dữ liệu nguồn.
+- Màn hình mô hình có ROC, ma trận nhầm lẫn, chi phí theo ngưỡng, thử ngưỡng trên Val và tìm ID. Đường học chỉ xuất hiện khi có log thật.
+- Màn hình so sánh nhận nhiều thí nghiệm hợp lệ cùng bộ chia; xuất kết quả ở ngưỡng chính thức. Đã thiết lập vị trí nhận bàn giao Logistic/PLA/MLP nhưng chưa có mô hình mới.
+- Hướng dẫn chạy và môi trường riêng cho giao diện nằm trong README và `requirements-ui-lock.txt`.
+- Kiểm tra chéo của thành viên khác và chạy trên máy khác vẫn là việc cần thực hiện; việc xây dựng giao diện không đánh dấu các mô hình hoặc báo cáo học thuật hoàn thành.
