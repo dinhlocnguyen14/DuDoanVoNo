@@ -4,12 +4,14 @@
 
 Kế hoạch này tổng hợp phần đối chiếu yêu cầu, phân công, quy trình phát triển và lịch bàn giao cho nhóm thực hiện Đề 2.
 
+**Cập nhật thực trạng: 02/12/2026.** Đã có nền tảng dữ liệu, EDA, bộ đánh giá và giao diện Streamlit dùng baseline thật. Chưa có mô hình Logistic/PLA/MLP, thực nghiệm đặc trưng hay báo cáo học thuật hoàn chỉnh. “Đã triển khai” chỉ xác nhận mã và đầu ra hiện có; “đã nghiệm thu” còn cần kiểm tra chéo theo mục 4.3. Mục 8 ghi trạng thái B1–B10, mục 9 ghi tiến độ giao diện, mục 7 là thứ tự công việc tiếp theo.
+
 - Roadmap: [ROADMAP_DE2_DU_BAO_VO_NO.md](ROADMAP_DE2_DU_BAO_VO_NO.md).
 - Đề bài: [BCCD_HMNC_004295_DeBai_5De.pdf](BCCD_HMNC_004295_DeBai_5De.pdf).
 - Các phần PDF được dùng để đối chiếu: yêu cầu chung trang 2–9; Đề 2 trang 13–15; cấu trúc báo cáo, hồ sơ và kiểm tra trước khi nộp trang 22–30.
 - Phương án phân công chính: **4 người**, có phương án điều chỉnh cho **3 người**.
-- `T0`: ngày giảng viên công bố đề, không phải ngày tạo kế hoạch.
-- `G`: mã nhóm do giảng viên cấp; `SEED = 2026 + G`.
+- `T0`: ngày giảng viên công bố đề, **chưa được cung cấp**; chưa quy đổi được hạn nộp và chưa đủ căn cứ kết luận đúng/chậm hạn.
+- Mã nhóm đã xác nhận: `G = 7`; `SEED = 2026 + G = 2033`.
 
 Roadmap đã bao phủ B1–B10. Kế hoạch này bổ sung tiêu chí nghiệm thu, thứ tự phụ thuộc và trách nhiệm bàn giao. Các tên tệp, giao diện và cách tổ chức công việc dưới đây là đề xuất triển khai; yêu cầu chấm điểm căn cứ vào PDF.
 
@@ -36,6 +38,8 @@ Roadmap đã bao phủ B1–B10. Kế hoạch này bổ sung tiêu chí nghiệm
 ### 3.1. Phương án nhóm 4 người
 
 Điền tên thật vào các vai trò A–D sau khi nhóm thống nhất. Mỗi người phụ trách cả mã, thực nghiệm, phân tích và phần báo cáo tương ứng.
+
+Hiện tên người đảm nhiệm A–D và người kiểm tra chéo chưa được xác nhận. Nguyễn Đình Lộc đã được giao phần giao diện; không suy ra đây là thành viên thứ năm hoặc tự gán thêm vai trò A–D.
 
 | Vai trò | Thành viên | Phần chính | Tệp dự kiến | Trách nhiệm bàn giao |
 |---|---|---|---|---|
@@ -83,30 +87,42 @@ Chia việc đánh giá, báo cáo và tích hợp cho cả nhóm, tránh dồn 
 
 **Nhiều seed:** B4 yêu cầu ít nhất 5 seed, đồng thời đề quy định seed chung. Nhóm cần ghi rõ cách sinh seed phụ từ seed gốc, giữ nguyên split và dùng cùng danh sách seed cho các cấu hình so sánh. Đây là quy ước triển khai cần được thể hiện rõ trong báo cáo.
 
-### 4.2. Cấu trúc dự án dự kiến
+### 4.2. Cấu trúc dự án hiện có và phần dự kiến
 
 ```text
 HMNC_BCCD_N<G>_De2/
 ├── README.md
 ├── requirements.txt
+├── requirements-lock.txt
+├── requirements-ui.txt
+├── requirements-ui-lock.txt
 ├── run_all.py
+├── streamlit_app.py
+├── .streamlit/
+│   └── config.toml
 ├── data/
 │   └── download_data.py
 ├── src/
 │   ├── data_prep.py
-│   ├── features.py
-│   ├── woe.py
-│   ├── optim_linear.py
-│   ├── perceptron.py
-│   ├── mlp.py
-│   ├── scorecard.py
-│   ├── pd_analysis.py
+│   ├── eda.py
+│   ├── dashboard.py
+│   ├── features.py            # Chưa triển khai
+│   ├── woe.py                 # Chưa triển khai
+│   ├── optim_linear.py        # Chưa triển khai
+│   ├── perceptron.py          # Chưa triển khai
+│   ├── mlp.py                 # Chưa triển khai
+│   ├── scorecard.py           # Chưa triển khai
+│   ├── pd_analysis.py         # Chưa triển khai
 │   ├── evaluate.py
-│   └── hand_calc.py
-├── notebooks/                 # Tùy chọn
+│   └── hand_calc.py           # Chưa triển khai
+├── tests/
+│   ├── test_data_and_metrics.py
+│   └── test_dashboard.py
+├── notebooks/                # Tùy chọn, chưa có
 └── results/
     ├── figures/
-    └── tables/
+    ├── tables/
+    └── experiments/          # Chưa có; nơi nhận bàn giao mô hình mới
 ```
 
 Không nộp kèm dữ liệu gốc dung lượng lớn. Có thể bổ sung thư mục cấu hình, mô hình đã lưu và log nếu cần; tài liệu phải ghi cách tái tạo kết quả.
@@ -124,6 +140,8 @@ Một đầu việc chỉ hoàn thành khi có đủ:
 Mỗi người commit phần việc của mình; thay đổi giao diện dùng chung phải báo cho các thành viên phụ thuộc trước khi tích hợp.
 
 ## 5. Quy trình phát triển từng bước
+
+Các bước dưới đây là yêu cầu triển khai/nghiệm thu toàn dự án. Checklist chỉ đánh dấu những điều đã có bằng chứng; phần chưa đánh dấu không đồng nghĩa chưa có hạ tầng hỗ trợ. Trạng thái tổng hợp hiện tại ở mục 8.
 
 ### 5.1. Bước 1 — Chốt quy ước và giao diện chung
 
@@ -156,11 +174,13 @@ Mỗi người commit phần việc của mình; thay đổi giao diện dùng c
 
 **Nghiệm thu:**
 
-- [ ] Không trùng khách hàng giữa các tập.
+- [x] Không trùng khách hàng giữa các tập; đã có kiểm thử bộ chia.
 - [ ] Mọi thành viên dùng cùng split và thứ tự mẫu.
-- [ ] Có bảng kích thước và tỷ lệ nhãn từng tập.
-- [ ] Phép biến đổi chỉ học trên Train.
-- [ ] Test chưa được dùng để phát triển mô hình.
+- [x] Có bảng kích thước và tỷ lệ nhãn từng tập.
+- [x] Phép biến đổi hiện tại chỉ học trên Train.
+- [x] Test chưa được dùng để phát triển mô hình theo pipeline và metadata hiện có.
+
+Đã có manifest/khóa bộ chia để bàn giao; chưa có xác nhận sử dụng từ tất cả thành viên. Các mã PAY `-2/0` được giữ riêng và có bảng đối chiếu, chưa khẳng định được định nghĩa chính thức.
 
 **Làm song song:** B và C cài thuật toán trên dữ liệu nhỏ tự tạo; D thiết kế công thức đặc trưng.
 
@@ -329,6 +349,8 @@ Kết luận phải trả lời bằng số liệu của nhóm:
 
 ## 6. Lịch triển khai và các điểm bàn giao
 
+Đây là lịch mục tiêu tương đối theo `T0`, chưa phải lịch đã hoàn thành. Hiện đã có nền dữ liệu/split của tuần 1 và EDA của tuần 2; chưa có bằng chứng đăng ký nhóm, chưa có Logistic/PLA ban đầu. Mốc báo cáo tiến độ tuần 3 còn thiếu kết quả GD/Perceptron và bản báo cáo 2–3 trang. Giao diện hoàn thành sớm một số chức năng không thay cho các đầu ra học thuật này.
+
 | Thời gian | Kết quả phải đạt | Người điều phối |
 |---|---|---|
 | Tuần 1 | Đăng ký nhóm trước `T0 + 1 tuần`; chốt giao diện; dữ liệu và split chung | A, cả nhóm xác nhận |
@@ -362,18 +384,23 @@ Khóa cấu hình và ngưỡng
 Kiểm tra tái lập → Hồ sơ cuối → Bảo vệ
 ```
 
-## 7. Công việc khởi động có thể giao ngay
+## 7. Công việc tiếp theo theo mức ưu tiên
 
-| Người | Việc đầu tiên | Bàn giao cho |
-|---|---|---|
-| A | Tải/đọc dữ liệu, tạo split cố định, công bố schema và giao diện dữ liệu | B, C, D |
-| B | Cài Logistic/PLA trên dữ liệu nhỏ; chốt loss, gradient, quy tắc cập nhật | A và C kiểm tra |
-| C | Cài MLP trên dữ liệu nhỏ; thiết kế gradient check cho 2 kiến trúc | A và B kiểm tra |
-| D | Lập danh sách đặc trưng, công thức, cách xử lý ngoại lệ; thiết kế PCA/LDA và WoE | A, B, C |
+| Ưu tiên | Phụ trách dự kiến | Công việc tiếp theo | Đầu ra cần bàn giao |
+|---|---|---|---|
+| 1 | Cả nhóm, A tổng hợp | Xác nhận tên A–D, người kiểm tra chéo, ngày T0 và hạn nộp | Bảng trách nhiệm và lịch có ngày cụ thể |
+| 1 | B | Cài Logistic/GD + L2 và PLA/Pocket; kiểm chứng thuật toán trước khi chạy Val | Mã, kiểm tra gradient Logistic, dự đoán/chỉ số Val và đường học; cấu hình đúng hợp đồng mục 10.5 |
+| 2 | A + B + Nguyễn Đình Lộc | Tích hợp kết quả Logistic/PLA vào runner và giao diện; so với baseline | Bảng kết quả Val tái tạo được, không chỉ là màn hình chờ mô hình |
+| 2 | A, B cung cấp kết quả | Viết báo cáo tiến độ 2–3 trang | EDA, split, kết quả GD/Perceptron ban đầu, việc còn lại; nộp trước T0 + 3 tuần sau khi xác định T0 |
+| Song song | C | Cài MLP, gradient check trên 2 kiến trúc; chạy bản đầu trên Train/Val | Mã, bảng sai số gradient, cấu hình, dự đoán và learning curve |
+| Song song | D | Fisher/IV, công thức ≥5 đặc trưng mới, PCA/LDA và thiết kế WoE | Phép biến đổi fit trên Train, tên/thứ tự cột, kết quả đối chiếu và diễn giải |
+| Song song | Nguyễn Đình Lộc + người kiểm tra được chỉ định | Kiểm tra trực quan, xuất báo cáo và chạy thử máy khác | Biên bản lỗi/khắc phục, đối chiếu CSV/Excel/PNG; ghi rõ giới hạn baseline |
 
-Ưu tiên hoàn thành yêu cầu bắt buộc và khả năng tái lập trước khi làm phần khuyến khích như Adam/Nesterov, kiểm định ghép cặp hoặc ứng dụng minh họa. Phần mở rộng chỉ thực hiện khi không ảnh hưởng các mốc nộp và ngân sách chạy lại.
+Mục tiêu gần nhất là đủ điều kiện báo cáo tiến độ. Sau đó mở rộng đầy đủ thực nghiệm B3–B6, tính tay và R1–R4 theo mục 5. Ưu tiên phần bắt buộc; chỉ mở rộng giao diện hoặc thuật toán khuyến khích khi không ảnh hưởng việc bàn giao mô hình. Chưa mở Test để phát triển/chọn cấu hình.
 
-## 8. Cập nhật triển khai phần A — 26/11/2026
+## 8. Thực trạng dự án — cập nhật 02/12/2026
+
+### 8.1. Dữ liệu, đánh giá và bằng chứng hiện có
 
 - Người dùng xác nhận mã nhóm `G = 7`, nên `SEED = 2033`.
 - Đã có script tải UCI, kiểm tra SHA-256, đọc/làm sạch và chia phân tầng 18.000/6.000/6.000 mẫu; lưu ID và thứ tự cố định.
@@ -382,6 +409,29 @@ Kiểm tra tái lập → Hồ sơ cuối → Bảo vệ
 - Đã có baseline xác suất hằng trên Val; chưa triển khai mô hình của B/C/D, chưa dùng Test để đánh giá.
 - Hướng dẫn chạy và bàn giao: [README.md](README.md).
 - Phần A còn lại sau khi B/C/D bàn giao: tích hợp mô hình, báo cáo tiến độ có kết quả GD/PLA, đánh giá cuối, hồ sơ đầy đủ và xác nhận chạy trên máy khác/Colab mới.
+
+- Lần chạy pipeline gần nhất ghi trong `results/run_metadata.json`: **02/12/2026, 22:20:29 giờ Việt Nam**, giai đoạn `person_a_data_eda_baseline`; chưa phải pipeline toàn bộ thực nghiệm cuối.
+- Baseline Val hiện tại: **AUC = 0,5**, Brier ≈ **0,172252**, chi phí **6.635** tại ngưỡng **0,5**. Đây là xác suất hằng theo tỷ lệ Train, không phải kết quả Logistic/MLP.
+- Lần kiểm chứng đã thực hiện: **17 kiểm thử đạt** (11 dữ liệu/chỉ số, 6 giao diện/báo cáo); HTTP 200 và health check OK. Chưa kiểm tra trực quan trên trình duyệt hoặc máy khác.
+- `results/reproducibility_check.json` lưu bằng chứng 26 tệp giống hệt từng byte cho lần kiểm tra phần A trên cùng máy; không đại diện cho toàn bộ ứng dụng hoặc thực nghiệm chưa triển khai.
+- Git đã có commit khởi tạo `f624379` và commit dashboard `0b8b5ff`. Chưa có đủ lịch sử để xác nhận đóng góp từng vai trò A–D.
+
+### 8.2. Đối chiếu roadmap B1–B10
+
+| Khối | Trạng thái được ghi nhận | Phần còn lại để hoàn thành |
+|---|---|---|
+| B1 | Cơ bản có đủ đầu ra kỹ thuật dữ liệu/EDA/split | Đưa phân tích vào báo cáo học thuật; kiểm tra chéo, nêu giới hạn diễn giải mã PAY |
+| B2 | Chưa thấy bản bàn giao lý thuyết | Thống nhất ký hiệu, suy dẫn công thức và trích dẫn theo chương/trang |
+| B3 | Chưa triển khai mô hình | Logistic + L2, GD/SGD/mini-batch/Momentum, gradient check và thực nghiệm/đối chứng |
+| B4 | Chưa triển khai mô hình | PLA/Pocket, kiểm tra khả tách và thực nghiệm bắt buộc |
+| B5 | Chưa triển khai mô hình | MLP NumPy, gradient check, cấu hình/khởi tạo/tối ưu và đối chứng |
+| B6 | Có dữ liệu và một số thống kê hỗ trợ | Fisher/IV, ≥5 đặc trưng mới, PCA/LDA, chọn đặc trưng và so sánh 4 bộ |
+| B7 | Chưa triển khai | Chọn đúng 6 mẫu, tính tay và đối chiếu mã |
+| B8 / R1–R4 | Có hàm chi phí, chọn ngưỡng và đánh giá nhóm | WoE/thẻ điểm, Sorting Smoothing, chính sách chi phí trên mô hình thật, giải thích/công bằng; Test sau khi khóa cấu hình |
+| B9 | Có bộ chỉ số, bootstrap và baseline Val | Đánh giá cuối, CI, phân tích ≥10 lỗi và trả lời 4 câu hỏi nghiên cứu |
+| B10 | Có README, khóa thư viện, kiểm thử và Git | Runner toàn bộ thực nghiệm, báo cáo DOCX/PDF, phụ lục, slide, kiểm tra môi trường mới và lịch sử đóng góp |
+
+Không quy đổi số màn hình hoặc số tệp thành phần trăm hoàn thành học thuật. Nút thắt hiện tại là mô hình và kết quả thực nghiệm; chưa đủ điều kiện nghiệm thu mốc báo cáo tiến độ.
 
 ## 9. Giao diện mô hình — Nguyễn Đình Lộc
 
@@ -399,35 +449,65 @@ Kiểm tra tái lập → Hồ sơ cuối → Bảo vệ
 
 - Màn hình tổng quan dữ liệu, phân bố nhãn và các kết quả EDA đã có.
 - Màn hình chọn mô hình đã được tích hợp, xem cấu hình, chỉ số Val và biểu đồ so sánh. Hiển thị rõ baseline xác suất hằng khi chưa có mô hình huấn luyện.
-- Kết nối giao diện với bộ tiền xử lý và mô hình dùng chung; không fit lại tiền xử lý trên dữ liệu nhập hoặc tự chia lại dữ liệu.
+- Phiên bản hiện tại đọc đầu ra pipeline/mô hình đã lưu; không gọi fit/predict trực tiếp, không fit lại tiền xử lý hoặc tự chia lại dữ liệu. Tích hợp dự đoán trực tiếp chỉ xem xét sau khi có mô hình bàn giao.
 - Xuất bảng kết quả CSV/Excel và hình Matplotlib; kèm tên mô hình, split, seed, cấu hình và ngưỡng nếu áp dụng.
 - Hướng dẫn cài đặt, chạy giao diện và kiểm tra chức năng. Test chỉ được đưa vào báo cáo sau giai đoạn đánh giá cuối đã khóa cấu hình.
 
-### Kế hoạch tuần 07–13/12/2026
+### Kế hoạch tuần 07–13/12/2026 và trạng thái hiện tại
 
-| Thời gian | Công việc của Nguyễn Đình Lộc | Đầu ra nghiệm thu |
+Các ngày dưới đây là mốc dự kiến, không phải ngày thực tế hoàn thành. Một số chức năng đã được triển khai trước mốc; việc còn lại tập trung kiểm chứng và tích hợp đầu ra thật.
+
+| Mốc dự kiến | Trạng thái tại 02/12 | Công việc còn lại / tiêu chí nghiệm thu |
 |---|---|---|
-| 07/12 | Chốt bố cục và hợp đồng dữ liệu với A/B/C/D; chọn Altair hoặc Plotly | Danh sách màn hình, định dạng đầu vào và công nghệ biểu đồ |
-| 08–09/12 | Dựng giao diện Streamlit, kết nối dữ liệu và EDA hiện có | Chạy được màn hình tổng quan và baseline Val |
-| 10–11/12 | Tích hợp các mô hình đã bàn giao và bảng so sánh | Hiển thị đúng chỉ số từ bộ đánh giá chung; mô hình chưa bàn giao được ghi rõ trạng thái |
-| 12/12 | Hoàn thiện xuất CSV/Excel và hình Matplotlib; kiểm tra chéo | Tệp xuất mở được, số liệu khớp giao diện và kết quả nguồn |
-| 13/12 | Sửa lỗi, cập nhật hướng dẫn và bàn giao bản demo | Giao diện chạy lại được, có hướng dẫn và danh sách giới hạn còn lại |
+| 07/12 — đặc tả | Đã có bố cục, hợp đồng dữ liệu và lựa chọn Plotly | A/B/C/D kiểm tra chéo hợp đồng; xác nhận người bàn giao và người kiểm tra |
+| 08–09/12 — giao diện | Đã dựng 4 màn hình với dữ liệu, EDA và baseline Val | Kiểm tra trực quan trên trình duyệt, ghi lỗi và sửa lỗi luồng sử dụng |
+| 10–11/12 — tích hợp mô hình | Đã có bộ đọc/kiểm tra và bảng so sánh; chưa có mô hình mới | Tích hợp Logistic/PLA/MLP khi được bàn giao; đối chiếu chỉ số với pipeline. Không đánh dấu hoàn tất nếu chỉ có baseline |
+| 12/12 — xuất báo cáo | Đã có CSV/Excel/PNG và kiểm thử đọc lại | Kiểm tra chéo trên nhiều thí nghiệm thật khi sẵn sàng; số liệu khớp ngưỡng chính thức |
+| 13/12 — demo | Có hướng dẫn, kiểm thử tự động và kiểm tra HTTP | Chạy trên máy khác, nghiệm thu demo, ghi giới hạn và người xác nhận |
 
 Phụ thuộc: A cung cấp dữ liệu, EDA và bộ đánh giá; B/C cung cấp mô hình và đầu ra dự đoán; D cung cấp các phép biến đổi đặc trưng. Nếu mô hình chưa sẵn sàng, bàn giao giao diện với baseline hiện có và ghi rõ trạng thái, không dùng kết quả mô phỏng làm kết quả thực nghiệm.
 
 ## 10. Đặc tả bàn giao mốc 07/12/2026
 
-Chuẩn bị ngày 02/12/2026 cho mốc 07/12. Người phụ trách giao diện: **Nguyễn Đình Lộc**. Trạng thái: đã xác định bố cục, công nghệ và hợp đồng tích hợp dựa trên mã/đầu ra hiện có; chưa triển khai Streamlit, chưa có xác nhận kiểm tra chéo của A/B/C/D. Đây là đặc tả triển khai, không phải kết quả mô hình mới.
+Chuẩn bị và cập nhật ngày 02/12/2026 cho mốc 07/12. Người phụ trách giao diện: **Nguyễn Đình Lộc**. Đặc tả đã được dùng để triển khai Streamlit với baseline; chưa có xác nhận kiểm tra chéo của A/B/C/D. Các hợp đồng mô hình dưới đây phục vụ bàn giao tiếp theo, không phải bằng chứng đã có mô hình huấn luyện mới.
 
 ### 10.1. Công nghệ và phạm vi phiên bản đầu
 
 - Streamlit cho giao diện; pandas/NumPy xử lý bảng và mảng.
-- Chọn **Plotly** cho biểu đồ tương tác: kế hoạch dùng chung cho so sánh chỉ số, ROC, phân bố điểm và đường học. Matplotlib tiếp tục tạo hình tĩnh cho báo cáo.
-- CSV xuất UTF-8 BOM để thuận tiện mở trong Excel; Excel dùng `.xlsx`, dự kiến engine `openpyxl`. Phiên bản các thư viện giao diện sẽ được kiểm tra và khóa khi cài đặt ở mốc 08–09/12, chưa thay môi trường đã kiểm chứng của pipeline.
+- Đã dùng **Plotly** cho biểu đồ chia tập, so sánh chỉ số, ROC, ma trận nhầm lẫn, chi phí theo ngưỡng và đường học khi có log. Biểu đồ phân bố điểm riêng chưa triển khai. Matplotlib tạo hình tĩnh cho báo cáo.
+- CSV xuất UTF-8 BOM; Excel `.xlsx` dùng `openpyxl`. Đã cài và khóa Streamlit `1.68.0`, Plotly `7.2.0`, openpyxl `3.1.5` trong `requirements-ui.txt`; toàn bộ môi trường giao diện ở `requirements-ui-lock.txt`. Pipeline giữ tệp khóa riêng.
 - Phiên bản đầu đọc kết quả có sẵn; việc huấn luyện thực hiện qua pipeline. Không huấn luyện lại khi người dùng đổi màn hình hoặc bộ lọc.
 - Chức năng nhập khách hàng mới và dự đoán trực tiếp chưa thuộc bản đầu vì chưa có mô hình huấn luyện bàn giao.
 
-### 10.2. Bố cục và luồng sử dụng
+### 10.2. Câu lệnh chạy giao diện
+
+Mở PowerShell tại thư mục gốc dự án, sau đó chạy lần lượt:
+
+```powershell
+# Tạo môi trường ảo nếu chưa có
+python -m venv .venv
+
+# Cài đầy đủ thư viện pipeline và giao diện
+.\.venv\Scripts\python.exe -m pip install -r requirements-ui-lock.txt
+
+# Tạo dữ liệu, EDA, baseline và các tệp kết quả
+.\.venv\Scripts\python.exe run_all.py --seed 2033
+
+# Khởi động ứng dụng Streamlit
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+Trình duyệt tự mở hoặc truy cập `http://127.0.0.1:8501`. Nhấn `Ctrl+C` trong PowerShell để dừng ứng dụng.
+
+Nếu đã chạy pipeline thành công và các thư viện giao diện đã được cài, chỉ cần câu lệnh cuối:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+Không chạy lại `run_all.py` khi chỉ cần mở lại giao diện với dữ liệu đã có. Giao diện đọc baseline/EDA và các thí nghiệm hợp lệ; không huấn luyện lại mô hình, không đọc `test.csv` để tạo dự đoán hoặc chọn cấu hình trên Test.
+
+### 10.3. Bố cục và luồng sử dụng
 
 Thanh bên: tên đề tài, Nhóm 07, người phụ trách, điều hướng bốn màn hình. Màn hình kết quả có bộ chọn thí nghiệm và hiển thị tập đánh giá Val. Thông tin kỹ thuật chi tiết đặt trong phần mở rộng; vùng chính ưu tiên kết quả và giải thích.
 
@@ -440,7 +520,7 @@ Thanh bên: tên đề tài, Nhóm 07, người phụ trách, điều hướng b
 
 Luồng mặc định: Tổng quan → EDA → Kết quả baseline Val → Xuất báo cáo. Khi có mô hình mới, bổ sung vào danh sách thí nghiệm đã kiểm tra. Không đặt nút mở Test ở bản phát triển.
 
-### 10.3. Ánh xạ đầu vào hiện có
+### 10.4. Ánh xạ đầu vào hiện có
 
 Các đường dẫn tính từ thư mục gốc dự án, không phụ thuộc thư mục gọi lệnh.
 
@@ -453,11 +533,12 @@ Các đường dẫn tính từ thư mục gốc dự án, không phụ thuộc 
 | `results/tables/baseline_val_metrics.csv` | Chỉ số baseline, ngưỡng, tên mô hình, split và seed |
 | `results/tables/baseline_val_predictions.csv` | Hiện có đúng `ID,y,pd`; bộ đọc bổ sung `threshold` từ bảng metrics và tính `predicted = (pd >= threshold)` trong bộ nhớ |
 | `data/processed/split_manifest.csv`, `val.csv` | Kiểm tra ID/thứ tự Val và đối chiếu `y` với cột `default`; không dùng ID làm đặc trưng |
-| `data/processed/schema.json` | Kiểm tra schema, seed và dấu vết bộ chia |
+| `config.json`, `data/processed/split_lock.json` | Bộ đọc hiện tại kiểm tra seed chính, hash nguồn và hash manifest với metadata; kiểm tra hash thực tế của manifest |
+| `data/processed/schema.json` | Tài liệu schema cho bên cung cấp mô hình/đặc trưng; bộ đọc giao diện hiện chưa đọc trực tiếp tệp này |
 
 Không ghi đè CSV baseline để ép khớp hợp đồng mới. Bộ đọc giao diện chuẩn hóa đầu ra cũ khi nạp và giữ nguyên nguồn.
 
-### 10.4. Hợp đồng bàn giao mô hình và kết quả
+### 10.5. Hợp đồng bàn giao mô hình và kết quả
 
 Giữ nguyên giao diện mô hình và tên trường đã công bố trong README; các quy ước dưới đây bổ sung cho bộ đọc giao diện.
 
@@ -467,14 +548,14 @@ Giữ nguyên giao diện mô hình và tên trường đã công bố trong REA
 | Mô hình tự cài đặt | `fit(X, y)`, `predict(X)`; Logistic/MLP có `predict_proba(X)` trả PD lớp 1 dạng `(n,)`; PLA có `decision_function(X)` trả `(n,)` |
 | Đối chứng scikit-learn | Adapter lấy cột xác suất ứng với lớp `1` trong `classes_`, không giả định mọi đầu ra `predict_proba` là vector |
 | Định danh thí nghiệm | `experiment_id` duy nhất, `model`, `algorithm`, `feature_set`, `split`, `seed`, `hyperparameters`, `environment`; bổ sung `source_sha256`, `split_manifest_sha256` để kiểm tra khả năng so sánh |
-| Bảng chỉ số | Một dòng mỗi thí nghiệm/ngưỡng, tên chỉ số khớp `binary_metrics`; dùng `experiment_id` để liên kết cấu hình và dự đoán |
+| Bảng chỉ số | `metrics.csv` có đúng một dòng tại ngưỡng chính thức, gồm `experiment_id,model,split,seed` và toàn bộ trường của `binary_metrics`; dùng `experiment_id` để liên kết cấu hình và dự đoán |
 | Dự đoán Logistic/MLP | Cột theo thứ tự `ID,y,pd,predicted,threshold`; PD hữu hạn trong [0,1] |
 | Dự đoán PLA/Pocket | Cột theo thứ tự `ID,y,decision,predicted,threshold`; điểm hữu hạn, ngưỡng mặc định 0; log-loss/Brier để trống và hiện “Không áp dụng” |
 | Quy tắc quyết định | `predicted = (score >= threshold)` trả 0/1; threshold là số hữu hạn. Cho phép ngưỡng lớn hơn 1 cho phương án không gắn cờ của bộ chọn ngưỡng xác suất |
 | Đường học | CSV riêng: `experiment_id,epoch,train_loss,val_loss`; khi không có log thì hiện “Chưa có đường học”, không tạo dữ liệu giả |
 | Đặc trưng của D | Bàn giao phép biến đổi đã fit trên Train, danh sách/thứ tự tên cột, ID hàng và mã bộ đặc trưng; cùng phép biến đổi dùng cho Val |
 
-Mỗi thí nghiệm mới dự kiến lưu tại `results/experiments/<experiment_id>/` gồm `metadata.json`, `metrics.csv`, `predictions.csv`, và `learning_curve.csv` nếu có. Thư mục này là quy ước cho bước triển khai tiếp theo, chưa có đầu ra thực nghiệm mới. Baseline hiện tại vẫn đọc từ các đường dẫn ở mục 10.3.
+Mỗi thí nghiệm mới lưu tại `results/experiments/<experiment_id>/` gồm `metadata.json`, `metrics.csv`, `predictions.csv`, và `learning_curve.csv` nếu có. Bộ đọc đã hỗ trợ quy ước này nhưng chưa có thư mục/đầu ra mô hình mới để tích hợp thực tế. Baseline hiện tại vẫn đọc từ các đường dẫn ở mục 10.4. Bộ đọc chỉ chấp nhận kết quả Val với seed chính 2033; seed phụ được ghi riêng trong metadata.
 
 Trước khi đưa một thí nghiệm vào danh sách sẵn sàng, bộ đọc phải kiểm tra:
 
@@ -483,17 +564,17 @@ Trước khi đưa một thí nghiệm vào danh sách sẵn sàng, bộ đọc 
 3. Tính lại chỉ số bằng `src.evaluate.binary_metrics`; số đếm khớp chính xác, chỉ số thực khớp trong dung sai `1e-8`.
 4. Không hiển thị thí nghiệm lỗi như kết quả hợp lệ; chỉ rõ tệp/trường cần sửa. Thiếu một mô hình không làm mất màn hình EDA hoặc baseline.
 
-Nếu có thao tác thử ngưỡng trên Val ở bước tích hợp, ghi rõ “Ngưỡng thử trên Val”, tính lại bằng bộ đánh giá chung và không ghi đè ngưỡng chính thức. Với PLA không hiển thị điểm quyết định như xác suất vỡ nợ.
+Đã có thao tác thử ngưỡng trên Val, ghi rõ “Ngưỡng thử trên Val”, tính lại bằng bộ đánh giá chung và không ghi đè ngưỡng chính thức. Với PLA, bộ đọc xử lý điểm quyết định và không tính log-loss/Brier; quy tắc này đã có kiểm thử nhưng chưa có đầu ra PLA thực tế.
 
-### 10.5. Hợp đồng xuất báo cáo và nghiệm thu
+### 10.6. Hợp đồng xuất báo cáo và nghiệm thu
 
 - CSV: tải riêng bảng chỉ số hoặc dự đoán; kèm `experiment_id`, `model`, `split`, `seed`, `threshold` để truy vết.
 - Excel: các sheet `Metrics`, `Predictions`, `Config`, `DataSummary`; cấu hình lồng nhau lưu dạng chuỗi JSON. Giá trị không áp dụng để trống, không thay bằng 0.
-- Hình PNG: tiêu đề có mô hình, split và ngưỡng nếu liên quan; trục có nhãn; số liệu khớp bảng xuất. Không đưa loss của các mô hình có định nghĩa khác nhau lên cùng biểu đồ so sánh trực tiếp.
-- Bộ lọc bảng dự đoán chỉ thay đổi phạm vi xem/xuất; các chỉ số tổng thể vẫn ghi rõ tính trên toàn bộ Val. Muốn xuất tập con phải ghi rõ phạm vi trong báo cáo.
+- Hình PNG so sánh hiện có tên thí nghiệm trên trục, chỉ số và tập Val trong tiêu đề, ghi sử dụng ngưỡng chính thức; giá trị ngưỡng cụ thể nằm trong bảng xuất. Không đưa loss của các mô hình có định nghĩa khác nhau lên cùng biểu đồ so sánh trực tiếp.
+- Bộ lọc ID tại màn hình kết quả chỉ thay đổi phạm vi xem; chỉ số tổng thể tính trên toàn bộ Val. Màn hình xuất dùng toàn bộ Val của các thí nghiệm đang chọn và ngưỡng chính thức, không xuất ngưỡng thử hoặc tập con theo ID. Xuất tập con nếu bổ sung sau này phải ghi rõ phạm vi.
 - Giao diện đọc kết quả, không sửa split, tệp nguồn hay mô hình; bảng thống kê Test có sẵn được phép hiển thị nhưng dự đoán/chỉ số Test chỉ xuất sau giai đoạn đánh giá cuối.
 
-Mốc 07/12 đã có đủ đặc tả màn hình, lựa chọn Plotly và định dạng bàn giao để bắt đầu lập trình. Nghiệm thu chạy ứng dụng, xuất Excel/CSV/PNG và kiểm tra chéo với các thành viên sẽ thực hiện ở các mốc 08–13/12; chưa đánh dấu các việc này hoàn thành.
+Đặc tả và bản giao diện baseline đã triển khai trước mốc 07/12; kiểm thử chức năng/xuất báo cáo và kiểm tra HTTP đã đạt. Còn kiểm tra trực quan, tích hợp mô hình thật, kiểm tra chéo thành viên và chạy máy khác theo mục 9; chưa đánh dấu nghiệm thu toàn bộ giao diện.
 
 ## 11. Triển khai giao diện theo đặc tả
 
@@ -502,4 +583,5 @@ Mốc 07/12 đã có đủ đặc tả màn hình, lựa chọn Plotly và đị
 - Màn hình mô hình có ROC, ma trận nhầm lẫn, chi phí theo ngưỡng, thử ngưỡng trên Val và tìm ID. Đường học chỉ xuất hiện khi có log thật.
 - Màn hình so sánh nhận nhiều thí nghiệm hợp lệ cùng bộ chia; xuất kết quả ở ngưỡng chính thức. Đã thiết lập vị trí nhận bàn giao Logistic/PLA/MLP nhưng chưa có mô hình mới.
 - Hướng dẫn chạy và môi trường riêng cho giao diện nằm trong README và `requirements-ui-lock.txt`.
+- Kiểm chứng đã thực hiện trên máy hiện tại: 17 kiểm thử đạt, HTTP 200, health check OK; phạm vi gồm cả dữ liệu/chỉ số và giao diện/báo cáo, không phải 17 kiểm thử mô hình huấn luyện.
 - Kiểm tra chéo của thành viên khác và chạy trên máy khác vẫn là việc cần thực hiện; việc xây dựng giao diện không đánh dấu các mô hình hoặc báo cáo học thuật hoàn thành.
