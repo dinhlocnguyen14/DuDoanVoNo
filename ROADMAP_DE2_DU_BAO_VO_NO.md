@@ -86,11 +86,16 @@ Gợi ý đặc trưng nghiệp vụ từ đề bài:
 - [ ] **B2.1:** Trình bày ngắn gọn, thống nhất ký hiệu, bám sát `[1], [2], [3]` (có trích dẫn số trang/chương, không chép nguyên văn quá 3 dòng).
 - [ ] **B2.2:** Tự suy dẫn từng bước ít nhất 1 công thức (ví dụ: $\partial J / \partial z = \hat{y} - y$ với sigmoid + BCE, hoặc nghiệm LDA 2 lớp).
 
-### Khối B3: Tối ưu Gradient Descent – Chương 1 (`1,25 đ`) *(Bắt buộc tự cài đặt NumPy)*
-- [ ] **B3.1:** Tự cài đặt GD theo lô, SGD, mini-batch cho **Hồi quy Logistic (+ L2)** trên đặc trưng chuẩn hóa và đặc trưng WoE.
-- [ ] **B3.2:** Tự cài đặt **Momentum** (khuyến khích thêm *Adam* hoặc *Nesterov* để lấy `+0,25đ` khuyến khích), so sánh số lần cập nhật với GD thường.
-- [ ] **B3.3:** Thí nghiệm ít nhất 4 giá trị $\eta$ theo thang log (`10^-3, 10^-2, 10^-1, 1`); ảnh hưởng của chuẩn hóa z-score (giải thích bằng số điều kiện / độ cong).
-- [ ] **B3.4:** Kiểm tra gradient bằng sai phân hữu hạn (sai số tương đối $\le 10^{-6}$ trên `float64`); đối chiếu `scikit-learn` cùng hệ số L2 (chênh chỉ số Val $\le 0,005$).
+### Khối B3: Tối ưu Gradient Descent – Chương 1 (1,25 điểm)
+
+Tên khối theo [đề bài, trang 6](BCCD_HMNC_004295_DeBai_5De.pdf#page=6). Với Đề 2, áp dụng cho hồi quy logistic trên đặc trưng đã chuẩn hóa và đặc trưng WoE (trang 13); bắt buộc tự cài đặt NumPy.
+
+- [x] **B3.1:** Tự cài đặt GD theo lô, SGD, mini-batch cho **Hồi quy Logistic (+ L2)** trên đặc trưng chuẩn hóa và đặc trưng WoE.
+- [x] **B3.2:** Tự cài đặt **Momentum** (khuyến khích thêm *Adam* hoặc *Nesterov* để lấy `+0,25đ` khuyến khích), so sánh số lần cập nhật với GD thường.
+- [x] **B3.3:** Thí nghiệm ít nhất 4 giá trị $\eta$ theo thang log (`10^-3, 10^-2, 10^-1, 1`); ảnh hưởng của chuẩn hóa z-score (giải thích bằng số điều kiện / độ cong).
+- [x] **B3.4:** Kiểm tra gradient bằng sai phân hữu hạn (sai số tương đối $\le 10^{-6}$ trên `float64`); đối chiếu `scikit-learn` cùng hệ số L2 (chênh chỉ số Val $\le 0,005$).
+
+**Bằng chứng kỹ thuật B3 — 05/12/2026:** 45 thí nghiệm NumPy, 2 đối chứng scikit-learn và 4 kiểm tra gradient; xem README mục 9 và `results/tables/b3_*.csv`. Dấu hoàn thành ở đây xác nhận triển khai/thực nghiệm, còn kiểm tra chéo và đưa diễn giải vào báo cáo học thuật. WoE là bộ bin nền học trên Train, chưa phải thẻ điểm R1.
 
 ### Khối B4: Perceptron & Pocket – Chương 2 (`1,0 đ`) *(Bắt buộc tự cài đặt NumPy)*
 - [ ] **B4.1:** Tự cài đặt PLA và Pocket (nhãn `+1` = vỡ nợ, `-1` = không vỡ nợ; $\tilde{x} = (x, 1)$, $\tilde{w} = 0$, mẫu sai khi $y \cdot g \le 0$).

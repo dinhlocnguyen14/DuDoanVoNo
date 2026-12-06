@@ -6,6 +6,8 @@ Dự báo vỡ nợ và chấm điểm tín dụng khách hàng thẻ trên bộ
 
 **Bài toán nghiệp vụ:** bộ phận quản trị rủi ro dùng xác suất vỡ nợ tháng tới để xếp hạng khách hàng và chọn trường hợp cần can thiệp. Theo đề, bỏ sót một khách hàng sẽ vỡ nợ tốn 5 đơn vị, can thiệp nhầm khách hàng tốt tốn 1 đơn vị; ví dụ 2 ca bỏ sót và 3 ca can thiệp nhầm có tổng chi phí 13. Chỉ số chính là ROC-AUC, kèm Gini; KS, log-loss, Brier và chi phí bổ sung thông tin về khả năng phân biệt, chất lượng xác suất và quyết định theo ngưỡng.
 
+**Phân công từ 05/12/2026:** Người 1 nhận toàn bộ phần A + B (dữ liệu, đánh giá, tích hợp, mô hình tuyến tính); Người 2 nhận toàn bộ phần C + D (MLP, chất lượng PD, đặc trưng, PCA/LDA, WoE). Các ký hiệu phần A–D trong bằng chứng cũ dùng để truy vết công việc, không còn là bốn người riêng biệt.
+
 ## 1. Trạng thái triển khai
 
 Đã triển khai phần A ở giai đoạn chuẩn bị dữ liệu, EDA và hạ tầng đánh giá:
@@ -18,7 +20,9 @@ Dự báo vỡ nợ và chấm điểm tín dụng khách hàng thẻ trên bộ
 - Bộ chỉ số, đường ngưỡng chi phí, bootstrap AUC, đánh giá theo nhóm và baseline xác suất hằng trên Val.
 - Truy vết bảng/hình, phiên bản môi trường, hash mã nguồn, kiểm thử các hợp đồng dữ liệu/chỉ số.
 
-`run_all.py` hiện chạy **toàn bộ phần A đã triển khai**, chưa phải toàn bộ báo cáo cuối. Logistic/PLA/MLP tự cài đặt, đặc trưng mới, PCA/LDA, WoE, tính tay và R1–R4 thuộc các bước tiếp theo. Baseline hiện tại chỉ dự đoán xác suất bằng tỷ lệ nhãn trên Train; không phải Logistic hay MLP.
+**Cập nhật 05/12/2026:** Đã triển khai thêm **B3 — Tối ưu Gradient Descent**: hồi quy logistic NumPy + L2, GD/SGD/mini-batch/Momentum, WoE học trên Train, kiểm tra gradient và đối chứng scikit-learn. Có 45 thí nghiệm NumPy và 2 đối chứng trên Val; kết quả và phân tích ở mục 9.
+
+`run_all.py` mặc định chạy nền dữ liệu/EDA/baseline; thêm `--include-b3` để chạy cả B3. `run_b3.py` chạy riêng B3 trên bộ chia đã khóa. PLA/MLP, đặc trưng mới, PCA/LDA, thẻ điểm hoàn chỉnh, tính tay và R1–R4 còn ở các bước tiếp theo. Baseline xác suất hằng vẫn được giữ làm mốc so sánh.
 
 Kế hoạch đầy đủ: [KE_HOACH_PHAT_TRIEN_VA_PHAN_CONG_DE2.md](KE_HOACH_PHAT_TRIEN_VA_PHAN_CONG_DE2.md).
 
@@ -38,7 +42,7 @@ Chạy từ thư mục gốc dự án sau khi tạo `.venv`:
 
 Mở `http://127.0.0.1:8501`. Nếu đã có đầy đủ đầu ra pipeline, bỏ qua bước `run_all.py`. Dừng ứng dụng bằng `Ctrl+C`. `requirements-ui.txt` khóa các thư viện trực tiếp; `requirements-ui-lock.txt` lưu toàn bộ môi trường giao diện. Bộ thư viện pipeline vẫn có tệp khóa riêng như hướng dẫn bên dưới.
 
-Ứng dụng hiện dùng baseline xác suất hằng thật trên 6.000 mẫu Val. Logistic/PLA/MLP chỉ được bổ sung khi có đầu ra hợp lệ; không có kết quả giả hoặc tự huấn luyện khi đổi màn hình. EDA dùng Train; ứng dụng không đọc `test.csv`.
+Ứng dụng đọc baseline và các kết quả Logistic B3 đã sinh trên 6.000 mẫu Val; PLA/MLP chưa triển khai. Chạy `run_b3.py` hoặc thêm `--include-b3` vào lệnh pipeline để tạo các kết quả Logistic. EDA dùng Train; ứng dụng không đọc `test.csv` hoặc tự huấn luyện khi đổi màn hình. CSV/Excel/PNG được tạo khi bấm tải xuống để tránh chặn trang khi có nhiều thí nghiệm.
 
 - Màn hình kết quả cho phép thử ngưỡng Val và tra cứu ID. Thử ngưỡng không sửa tệp nguồn; bộ lọc ID không thay đổi chỉ số toàn bộ Val.
 - Màn hình xuất báo cáo dùng ngưỡng chính thức và toàn bộ Val của các thí nghiệm đang chọn. Excel gồm `Metrics`, `Predictions`, `Config`, `DataSummary`.
@@ -53,7 +57,7 @@ Kiểm tra giao diện và xuất báo cáo dùng [Streamlit AppTest](https://do
 
 Các kiểm thử tích hợp giao diện cần dữ liệu đã sinh từ pipeline và phụ thuộc trong `requirements-ui-lock.txt`. Nếu chỉ cài môi trường pipeline, chạy riêng `python -m unittest discover -s tests -p test_data_and_metrics.py -v`.
 
-Kiểm chứng giao diện trên máy hiện tại: **17 kiểm thử đạt** (11 kiểm thử dữ liệu/chỉ số và 6 kiểm thử giao diện/báo cáo). Đã kiểm tra chuyển màn hình, thử ngưỡng, tìm ID, lựa chọn rỗng, thiếu kết quả, từ chối dữ liệu sai và đọc lại Excel/CSV/PNG. AppTest không thay thế kiểm tra trực quan trên trình duyệt và máy khác.
+Các kiểm thử bao gồm dữ liệu/chỉ số, thuật toán Logistic/WoE, đọc lại tham số và kết quả B3, cùng giao diện/báo cáo. Đã có kiểm tra chuyển màn hình, thử ngưỡng, tìm ID, lựa chọn rỗng, thiếu kết quả, từ chối dữ liệu sai và đọc lại Excel/CSV/PNG. AppTest không thay thế kiểm tra trực quan trên trình duyệt và máy khác.
 
 ### Pipeline dữ liệu
 
@@ -135,15 +139,15 @@ Chia hai bước bằng `train_test_split`, cả hai đều `stratify=y`, `rando
 | Thiếu/không hữu hạn | Dữ liệu hiện tại không có; pipeline dừng nếu gặp thay vì impute âm thầm. |
 | Mã mới trên Val | OneHotEncoder `handle_unknown='ignore'`: toàn 0 trong khối tương ứng, có bảng thống kê mã chưa gặp. |
 
-Baseline có **14 cột số + 73 cột one-hot = 87 cột**, kiểu float64. Đây là biểu diễn nền tảng, không thay cho 23 biến gốc trong B6. Người D dùng các CSV trước one-hot để tạo đặc trưng, WoE và PCA/LDA; khi cần mã gốc EDUCATION trước gộp, đọc workbook gốc và ghép ID theo manifest. EDA dùng mã gốc trên Train trước gộp để không che giấu vấn đề dữ liệu.
+Baseline có **14 cột số + 73 cột one-hot = 87 cột**, kiểu float64. Đây là biểu diễn nền tảng, không thay cho 23 biến gốc trong B6. Người 2 dùng các CSV trước one-hot để tạo đặc trưng, WoE và PCA/LDA; khi cần mã gốc EDUCATION trước gộp, đọc workbook gốc và ghép ID theo manifest. EDA dùng mã gốc trên Train trước gộp để không che giấu vấn đề dữ liệu.
 
 Ở bộ chia này, Val có 1 mẫu `PAY_4=8` và 1 mẫu `PAY_5=8` chưa xuất hiện trong Train. Pipeline ghi nhận chúng nhưng không học lại danh mục từ Val.
 
-Kiểm chứng mã PAY: `train_pay_code_crosscheck.csv` ghi số mẫu, trung vị dư nợ/thanh toán, tỷ lệ dư nợ bằng 0/âm và thanh toán bằng 0 cho từng mã/tháng. Ví dụ Train có `PAY_0=-2` với tỷ lệ dư nợ bằng 0 khoảng 24,53%; `PAY_0=0` có trung vị dư nợ 49.740 TWD. Các thống kê này **chưa đủ xác nhận định nghĩa chính thức của -2/0**; tiếp tục giữ chúng riêng. Bảng đối chiếu dùng số tiền cùng tháng, chưa xác minh giả định tỷ lệ `PAY_AMT_k/BILL_AMT_(k+1)` dành cho phần D.
+Kiểm chứng mã PAY: `train_pay_code_crosscheck.csv` ghi số mẫu, trung vị dư nợ/thanh toán, tỷ lệ dư nợ bằng 0/âm và thanh toán bằng 0 cho từng mã/tháng. Ví dụ Train có `PAY_0=-2` với tỷ lệ dư nợ bằng 0 khoảng 24,53%; `PAY_0=0` có trung vị dư nợ 49.740 TWD. Các thống kê này **chưa đủ xác nhận định nghĩa chính thức của -2/0**; tiếp tục giữ chúng riêng. Bảng đối chiếu dùng số tiền cùng tháng, chưa xác minh giả định tỷ lệ `PAY_AMT_k/BILL_AMT_(k+1)` dành cho phần đặc trưng của Người 2.
 
 ## 6. Sử dụng dữ liệu và chỉ số dùng chung
 
-Ví dụ cho B/C, chạy từ thư mục gốc dự án:
+Ví dụ mô hình cho cả hai người, chạy từ thư mục gốc dự án:
 
 ```python
 import numpy as np
@@ -153,12 +157,12 @@ train = np.load('data/processed/train_baseline.npz', allow_pickle=False)
 val = np.load('data/processed/val_baseline.npz', allow_pickle=False)
 X_train, y_train = train['X'], train['y']
 X_val, y_val = val['X'], val['y']
-# model.fit(X_train, y_train)          # Mô hình tự cài đặt của B/C
+# model.fit(X_train, y_train)          # Mô hình tự cài đặt của Người 1/Người 2
 # pd_val = model.predict_proba(X_val) # Quy ước: PD lớp 1, vector (n,)
 # metrics = binary_metrics(y_val, pd_val, threshold=0.5)
 ```
 
-Ví dụ cho D:
+Ví dụ đặc trưng cho Người 2:
 
 ```python
 from src.data_prep import FEATURE_COLUMNS, TARGET, load_split
@@ -199,7 +203,7 @@ PLA không dùng BCE/L2 như loss huấn luyện: dùng quy tắc cập nhật t
 
 ### Định dạng lưu thí nghiệm và kết quả
 
-Mỗi thí nghiệm sau B phải lưu đủ để tái lập và ghép báo cáo:
+Mỗi thí nghiệm mô hình/đặc trưng của hai người phải lưu đủ để tái lập và ghép báo cáo:
 
 - `experiment_id`: chuỗi ổn định, ví dụ `B3_logistic_gd_l2_seed2033`, phản ánh mô hình/thuật toán/cấu hình.
 - `seed`: luôn là `2033` cho seed chính; seed phụ cho thí nghiệm nhiều lần phải ghi riêng.
@@ -242,7 +246,7 @@ Nếu Logistic/MLP không hiệu chỉnh xác suất, không thay `pd` bằng si
 | `tables/artifact_trace.csv` | Ánh xạ đầu ra → hàm → khối → split → seed/hash nguồn | Chuẩn bị Phụ lục D |
 | `run_metadata.json` | Môi trường, thời gian, hash mã và trạng thái hoàn thành | Tái lập |
 
-Số hình hiện tại dự kiến thuộc Chương 1, có thể cập nhật khi ghép báo cáo. Bảng truy vết phải được mở rộng cùng các phần B/C/D.
+Số hình hiện tại dự kiến thuộc Chương 1, có thể cập nhật khi ghép báo cáo. Bảng truy vết phải được mở rộng cùng phần mô hình tuyến tính của Người 1 và phần MLP/đặc trưng của Người 2.
 
 Một số kết quả EDA để nhóm kiểm chứng và tự diễn giải:
 
@@ -255,11 +259,94 @@ Một số kết quả EDA để nhóm kiểm chứng và tự diễn giải:
 
 ## 8. Bàn giao và phần còn lại
 
-- **B:** dùng split/ma trận chung để triển khai GD/Logistic và PLA; giữ nhãn đúng quy ước; chỉ đánh giá Val khi phát triển.
-- **C:** dùng cùng ma trận để triển khai MLP; gradient check trên dữ liệu nhỏ; ghi mọi cấu hình.
-- **D:** dùng CSV trước one-hot để tạo đặc trưng, PCA/LDA, IV/WoE; giữ thứ tự hàng và ID.
-- **A tiếp theo:** tích hợp đầu ra B/C/D, mở rộng truy vết, ghép báo cáo tiến độ khi đã có GD/PLA, chạy đánh giá cuối sau khi khóa cấu hình, kiểm tra trên máy/Colab mới.
+- **Người 1 (A + B):** đã có nền dữ liệu/EDA/đánh giá và B3 Logistic + L2, gồm thực nghiệm và đối chứng. Tiếp theo làm PLA/Pocket, tính tay GD/PLA, thẻ điểm và ngưỡng chi phí; tích hợp MLP/đặc trưng của Người 2, ghép báo cáo tiến độ khi có GD/PLA; điều phối đánh giá cuối sau khi khóa cấu hình và kiểm tra trên máy/Colab mới.
+- **Người 2 (C + D):** triển khai MLP, gradient check và phân tích chất lượng PD; dùng CSV trước one-hot để tạo đặc trưng, Fisher/IV, PCA/LDA, chọn đặc trưng và WoE. Giữ thứ tự hàng/ID, ghi mọi cấu hình; bàn giao phép biến đổi fit trên Train và kết quả MLP cho Người 1.
+- **Cả hai:** chỉ đánh giá Val khi phát triển; làm lý thuyết, tính tay và giải thích kết quả theo phần phụ trách, phối hợp R4, kiểm tra chéo, hoàn thiện báo cáo và bảo vệ. Chi tiết tiến độ theo tuần và đầu ra bàn giao nằm trong tài liệu kế hoạch.
 
 Chưa có kiểm chứng chạy trên máy khác/Colab mới; môi trường `.venv` hiện tại được tạo mới trên máy làm việc. Dự án ban đầu chưa có Git; cần tạo kho và giữ lịch sử commit theo từng thành viên khi nhóm bắt đầu cộng tác.
 
 Theo mục 7 PDF, nhóm cần khai báo việc dùng công cụ AI trong Phụ lục C và tự hiểu/kiểm chứng các kết quả. README này là tài liệu kỹ thuật bàn giao, không thay cho phần phân tích học thuật và việc đọc tài liệu tham khảo của từng thành viên.
+
+## 9. B3 — Tối ưu Gradient Descent – Chương 1 (1,25 điểm)
+
+Tên khối theo [đề bài, trang 6](BCCD_HMNC_004295_DeBai_5De.pdf#page=6). Áp dụng cho Đề 2 theo trang 13: **hồi quy logistic trên đặc trưng đã chuẩn hóa và đặc trưng WoE**, phục vụ dự báo vỡ nợ và chấm điểm tín dụng.
+
+### Chạy và sử dụng mô hình
+
+Nếu đã có dữ liệu và bộ chia khóa:
+
+```powershell
+.\.venv\Scripts\python.exe run_b3.py --seed 2033
+```
+
+Chạy từ dữ liệu gốc qua EDA, baseline và B3:
+
+```powershell
+.\.venv\Scripts\python.exe run_all.py --seed 2033 --include-b3
+```
+
+Runner không đọc `test.csv` để huấn luyện, chọn cấu hình hay đánh giá. `run_all.py` chỉ tạo/lưu Test khi chia dữ liệu. B3 giữ nguyên ID, thứ tự hàng và tên cột; kiểm tra ma trận đã lưu với bộ tiền xử lý trước khi huấn luyện.
+
+```python
+from src.optim_linear import LogisticRegression
+
+model = LogisticRegression(optimizer="momentum", learning_rate=0.1,
+                           l2=0.001, max_epochs=300, seed=2033)
+model.fit(X_train, y_train, X_val=X_val, y_val=y_val)
+pd_val = model.predict_proba(X_val)  # vector (n,), PD của lớp 1
+```
+
+`fit` khởi tạo lại tham số mỗi lần gọi; mặc định trọng số và bias bằng 0. Val chỉ dùng ghi đường học, không cập nhật tham số hoặc chọn checkpoint. Mô hình trả tham số ở lần cập nhật cuối; trạng thái `max_epochs` nghĩa là hết ngân sách, không phải đã hội tụ. Trường hợp số không hữu hạn được dừng và trả checkpoint hữu hạn gần nhất với trạng thái lỗi rõ ràng.
+
+### Thuật toán và ngân sách thực nghiệm
+
+- Loss dùng BCE trung bình tính ổn định từ logits; phạt `lambda * ||w||² / 2`, không phạt bias. Gradient theo mục 6.
+- GD cập nhật toàn bộ Train. SGD xáo trộn Train mỗi epoch, cập nhật từng mẫu. Mini-batch dùng 256 mẫu/lô và vẫn cập nhật lô cuối thiếu mẫu.
+- Momentum theo `v = beta*v + gradient`, `theta = theta - eta*v`, `beta=0,9`, dùng toàn bộ Train. GD và Momentum cùng khởi tạo, cùng learning rate và cùng ngân sách 300 cập nhật.
+- Bốn learning rate: `0,001; 0,01; 0,1; 1`. L2 chính bằng `0,001`; thêm đối chứng không L2 tại learning rate `0,1`.
+- Dữ liệu chuẩn hóa và WoE đều chạy đủ bốn thuật toán. So sánh ảnh hưởng chuẩn hóa dùng GD/Momentum trên cùng các cột one-hot, chỉ thay đổi việc z-score 14 cột số.
+- Ngân sách mặc định: GD/Momentum 300 epoch, SGD 8 epoch, mini-batch 40 epoch. Hai lần kiểm chứng sát nghiệm thư viện có tối đa 5.000 epoch Momentum. CSV lưu `updates`, `samples_seen`, thời gian và trạng thái; không so sánh tốc độ chỉ bằng số epoch khi các thuật toán có số cập nhật khác nhau.
+- Có thể đổi ngân sách bằng `--epochs`, `--sgd-epochs`, `--mini-batch-epochs`, và L2 bằng `--l2`. Tên thí nghiệm chứa cấu hình/ngân sách; chạy lại cùng tên sẽ cập nhật đầu ra của cấu hình đó, không ghi đè baseline.
+
+**WoE cho B3:** `src/woe.py` chia tối đa 10 bin theo phân vị Train cho biến số, giữ riêng mã danh mục và làm trơn `0,5`. `WoE = log(tỷ lệ không vỡ nợ / tỷ lệ vỡ nợ)` theo từng bin; mã Val chưa thấy trên Train nhận 0. Cả ranh giới lẫn tỷ lệ nhãn chỉ học trên Train. Đây là biểu diễn B3 trên 23 biến hiện có, chưa phải bộ bin đơn điệu/thẻ điểm R1 hoặc đặc trưng tự tạo B6. Người 2 có thể tiếp tục phát triển và kiểm tra phần này.
+
+**Đối chứng thư viện:** dùng scikit-learn đã khóa `1.8.0`, solver `lbfgs`, L2, bias không bị phạt. Quy đổi `C = 1 / (n_train * lambda) = 1/18 ≈ 0,055556` để cùng objective BCE trung bình. Công thức tham chiếu ở [tài liệu Logistic của scikit-learn](https://scikit-learn.org/1.8/modules/linear_model.html#logistic-regression). Thư viện chỉ dùng đối chứng, không thay phần tối ưu NumPy.
+
+### Kết quả và diễn giải ngày 05/12/2026
+
+Chọn cấu hình NumPy theo **log-loss Val thấp nhất** trong các lần chạy chuẩn hóa/WoE hữu hạn, có objective Train giảm. Không chọn theo Test và không tuyên bố đây là chất lượng tổng quát cuối cùng.
+
+| Kết quả | Giá trị |
+|---|---|
+| Cấu hình được chọn | WoE, Momentum, learning rate 1, L2 0,001, 300 epoch |
+| ROC-AUC Val | 0,778369 |
+| Log-loss Val | 0,431099 |
+| Brier Val | 0,134919 |
+| Baseline Val để so sánh | AUC 0,5; log-loss 0,528381; Brier 0,172252 |
+| Sai số gradient tương đối lớn nhất | Khoảng `3,21 × 10^-11`, thấp hơn yêu cầu `10^-6` |
+| Chênh lệch lớn nhất của AUC/Gini/KS/log-loss/Brier với thư viện | Nhỏ hơn `2,33 × 10^-5`, thấp hơn yêu cầu `0,005` |
+
+Ở learning rate 1, mức objective mục tiêu là nghiệm thư viện cộng `0,001`: trên dữ liệu chuẩn hóa, GD cần **177** cập nhật và Momentum cần **47**; trên WoE tương ứng **66** và **46**. Những cấu hình không đạt mục tiêu trong ngân sách được ghi `reached_target=False`, không gán số cập nhật giả. Learning rate nhỏ chưa đạt mục tiêu sau 300 cập nhật cho thấy hội tụ chậm trong ngân sách hiện tại.
+
+Tại khởi tạo 0, trị riêng lớn nhất Hessian giảm từ khoảng `1,69 × 10^10` khi không chuẩn hóa xuống `1,58` khi chuẩn hóa; số điều kiện có L2 giảm từ khoảng `4,94 × 10^13` xuống `4,52 × 10^3`. Thang đo tiền tệ lớn làm độ cong rất chênh lệch, khiến các bước `0,001…1` quá lớn trên dữ liệu chưa chuẩn hóa. Các lần chạy đó có loss lớn/dao động, không được chọn làm mô hình cuối. Ma trận one-hot có phụ thuộc tuyến tính nên số điều kiện không L2 có thể không hữu hạn; bảng ghi trống cùng hạng số, không thay bằng giá trị hữu hạn giả. So sánh có L2 còn chịu ảnh hưởng của việc đổi thang đo hình phạt; các đối chứng không L2 giúp phân biệt yếu tố này.
+
+Các đường học biểu diễn BCE Train/Val không cộng L2; cột `train_objective` cộng L2 dùng cho so sánh tối ưu. Log-loss trong bảng chỉ số dùng quy ước clipping của bộ đánh giá scikit-learn; với mô hình bão hòa/phân kỳ, nó có thể khác BCE tính trực tiếp từ logits. Chênh lệch rất nhỏ giữa hai cấu hình WoE tốt nhất trên Val không đủ để kết luận lợi thế có ý nghĩa thống kê.
+
+### Đầu ra và kiểm chứng
+
+| Tệp/thư mục | Nội dung |
+|---|---|
+| `results/tables/b3_experiments.csv` | 45 lần chạy NumPy, chỉ số Val, ngân sách và trạng thái |
+| `results/tables/b3_gradient_checks.csv` | Sai phân hữu hạn toàn bộ 88/24 tham số, có và không L2 |
+| `results/tables/b3_sklearn_comparison.csv` | Hai đối chứng cùng objective, sai lệch chỉ số và hội tụ thư viện |
+| `results/tables/b3_momentum_updates.csv` | Số cập nhật GD/Momentum để đạt cùng mức objective |
+| `results/tables/b3_curvature.csv` | Trị riêng, hạng số và số điều kiện Hessian tại khởi tạo |
+| `results/tables/b3_woe_bins.csv` | Ranh giới/mã bin, số mẫu, WoE và IV trên Train |
+| `results/figures/b3_*.png` | Đường học theo learning rate và theo thuật toán |
+| `results/experiments/B3_*/` | Metadata, chỉ số, dự đoán, đường học NumPy và `parameters.npz` |
+| `results/artifacts/b3_woe_encoder.joblib` | Encoder WoE fit trên Train để biến đổi dữ liệu tiếp theo |
+| `results/b3_run_metadata.json` | Phiên bản, hash mã, cấu hình được chọn và giới hạn đánh giá |
+| `results/b3_reproducibility_check.json` | 233 phép đối chiếu giữa các lần chạy trên cùng máy; bỏ thời gian khỏi so sánh đường học |
+| `results/b3_ui_verification.json` | Kiểm tra ứng dụng đang chạy và đọc lại CSV/Excel của baseline + Logistic |
+
+Tham số được lưu riêng cùng tên cột để tái tạo dự đoán. **31 kiểm thử đạt** (11 dữ liệu/chỉ số, 11 Logistic/WoE, 2 bộ đầu ra B3, 7 giao diện/báo cáo). Bộ kiểm thử đọc lại toàn bộ kết quả B3, kiểm tra 6.000 ID Val, đối chiếu chỉ số và dự đoán từ trọng số đã lưu. Đã kiểm chứng 233 phép so sánh khớp giữa các lần chạy trên cùng máy, gồm chỉ số, dự đoán, tham số và đường học bỏ cột thời gian. Kiểm tra kiểu bằng `ty` đạt cho các mô-đun B3, runner và giao diện. B3 có đầu ra kỹ thuật trên Train/Val; kiểm tra chéo thành viên, báo cáo học thuật và chạy trên máy khác vẫn cần thực hiện.
