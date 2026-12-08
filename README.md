@@ -24,6 +24,39 @@ Kế hoạch đầy đủ: [KE_HOACH_PHAT_TRIEN_VA_PHAN_CONG_DE2.md](KE_HOACH_PH
 
 ## 2. Cài đặt và chạy
 
+### Giao diện Streamlit — Nguyễn Đình Lộc
+
+Ứng dụng tại `streamlit_app.py` có bốn màn hình: Tổng quan dữ liệu, Khám phá dữ liệu, Kết quả mô hình, So sánh và xuất báo cáo. Plotly hiển thị biểu đồ tương tác; Matplotlib tạo hình PNG; báo cáo có CSV UTF-8 BOM và Excel bốn sheet.
+
+Chạy từ thư mục gốc dự án sau khi tạo `.venv`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-ui-lock.txt
+.\.venv\Scripts\python.exe run_all.py --seed 2033
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+Mở `http://127.0.0.1:8501`. Nếu đã có đầy đủ đầu ra pipeline, bỏ qua bước `run_all.py`. Dừng ứng dụng bằng `Ctrl+C`. `requirements-ui.txt` khóa các thư viện trực tiếp; `requirements-ui-lock.txt` lưu toàn bộ môi trường giao diện. Bộ thư viện pipeline vẫn có tệp khóa riêng như hướng dẫn bên dưới.
+
+Ứng dụng hiện dùng baseline xác suất hằng thật trên 6.000 mẫu Val. Logistic/PLA/MLP chỉ được bổ sung khi có đầu ra hợp lệ; không có kết quả giả hoặc tự huấn luyện khi đổi màn hình. EDA dùng Train; ứng dụng không đọc `test.csv`.
+
+- Màn hình kết quả cho phép thử ngưỡng Val và tra cứu ID. Thử ngưỡng không sửa tệp nguồn; bộ lọc ID không thay đổi chỉ số toàn bộ Val.
+- Màn hình xuất báo cáo dùng ngưỡng chính thức và toàn bộ Val của các thí nghiệm đang chọn. Excel gồm `Metrics`, `Predictions`, `Config`, `DataSummary`.
+- Nếu thiếu đầu ra, ứng dụng thông báo tên tệp và hướng dẫn chạy pipeline. Một thí nghiệm lỗi bị loại khỏi danh sách; EDA và các thí nghiệm hợp lệ vẫn xem được.
+- Mô hình bổ sung đặt tại `results/experiments/<experiment_id>/`: `metadata.json`, `metrics.csv`, `predictions.csv` và tùy chọn `learning_curve.csv`. Metadata theo mục 10 của kế hoạch; `metrics.csv` có một dòng, gồm `experiment_id,model,split,seed` và toàn bộ trường của `binary_metrics`. Dự đoán theo hợp đồng tại mục 6 bên dưới. Bộ đọc kiểm tra hash manifest, ID/thứ tự, nhãn, điểm, ngưỡng và đối chiếu chỉ số trước khi hiển thị.
+
+Kiểm tra giao diện và xuất báo cáo dùng [Streamlit AppTest](https://docs.streamlit.io/develop/api-reference/app-testing/st.testing.v1.apptest) cùng kiểm thử Python:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Các kiểm thử tích hợp giao diện cần dữ liệu đã sinh từ pipeline và phụ thuộc trong `requirements-ui-lock.txt`. Nếu chỉ cài môi trường pipeline, chạy riêng `python -m unittest discover -s tests -p test_data_and_metrics.py -v`.
+
+Kiểm chứng giao diện trên máy hiện tại: **17 kiểm thử đạt** (11 kiểm thử dữ liệu/chỉ số và 6 kiểm thử giao diện/báo cáo). Đã kiểm tra chuyển màn hình, thử ngưỡng, tìm ID, lựa chọn rỗng, thiếu kết quả, từ chối dữ liệu sai và đọc lại Excel/CSV/PNG. AppTest không thay thế kiểm tra trực quan trên trình duyệt và máy khác.
+
+### Pipeline dữ liệu
+
 Môi trường đã kiểm chứng: **Windows, Python 3.14.3**, NumPy 2.4.6, pandas 3.0.3, SciPy 1.17.1, scikit-learn 1.8.0, Matplotlib 3.11.1, xlrd 2.0.2, joblib 1.5.3. Dùng cùng phiên bản Python để tái lập môi trường đã kiểm chứng; chưa xác nhận các phiên bản Python khác.
 
 PowerShell tại thư mục dự án:
@@ -145,6 +178,47 @@ Các hàm tại `src/evaluate.py`:
 - `threshold_curve`: xuất tỷ lệ gắn cờ/bỏ sót theo ngưỡng; quyết định dương khi `score >= threshold`.
 - `bootstrap_auc(..., seed=2033, n_bootstrap=1000)`: bootstrap phân tầng percentile 95%; giữ số lượng từng lớp. CI mô tả bất định đánh giá với mô hình và split đã cố định, không bao gồm bất định huấn luyện. Chưa chạy bootstrap trên Test.
 - `metrics_by_group`: bảng chỉ số theo nhóm, cùng ngưỡng đã chọn. Hàm đánh giá không tự học/chọn mô hình.
+
+### Quy ước loss và L2
+
+Với mẫu nhãn $y_i\in\{0,1\}$ và xác suất mô hình $\hat p_i\in(0,1)$, hàm loss cơ sở là binary cross-entropy (BCE) trung bình:
+
+$$
+J_{\mathrm{BCE}}=-\frac1n\sum_i\left[y_i\log \hat p_i+(1-y_i)\log(1-\hat p_i)\right].
+$$
+
+Logistic tự cài đặt dùng `loss=BCE_mean` và quy ước nhãn/dấu như sau:
+
+- Có L2: $J=J_{\mathrm{BCE}}+\frac{\lambda}{2}\lVert w\rVert_2^2$, trong đó chỉ trọng số $w$ bị phạt; bias không bị phạt.
+- Gradient: $\partial J/\partial w=X^\top(\hat p-y)/n+\lambda w$, $\partial J/\partial b=\mathrm{mean}(\hat p-y)$.
+- Không L2 hoặc tài liệu tính tay B7.1: đặt $\lambda=0$; loss và gradient không có thành phần chính quy.
+- MLP dùng cùng BCE trung bình ở tầng ra sigmoid. Với L2: $J=J_{\mathrm{BCE}}+\frac{\lambda}{2}\sum_\ell\lVert W_\ell\rVert_F^2$, bias ở mọi tầng không bị phạt.
+- Khi đối chứng scikit-learn, ghi rõ phép quy đổi L2/C và cùng fit trên Train; objective của thư viện phải tương đương về mặt hệ số trước khi so chỉ số. Nếu không đạt cùng objective, chỉ đối chứng hiện tượng hội tụ/chất lượng, không nói kết quả bằng hệt.
+
+PLA không dùng BCE/L2 như loss huấn luyện: dùng quy tắc cập nhật trên mẫu sai $y_i g_i\le0$ với nhãn $y_i\in\{-1,+1\}$, theo đúng quy ước ở B4.
+
+### Định dạng lưu thí nghiệm và kết quả
+
+Mỗi thí nghiệm sau B phải lưu đủ để tái lập và ghép báo cáo:
+
+- `experiment_id`: chuỗi ổn định, ví dụ `B3_logistic_gd_l2_seed2033`, phản ánh mô hình/thuật toán/cấu hình.
+- `seed`: luôn là `2033` cho seed chính; seed phụ cho thí nghiệm nhiều lần phải ghi riêng.
+- `model`, `algorithm`, `feature_set`, `split`: tên mô hình, GD/SGD/mini-batch/Momentum, bộ đặc trưng và tập đang đánh giá.
+- `hyperparameters`: learning rate, batch size, epoch, kiến trúc, activation, `lambda_l2`, ngưỡng và các tham số khác.
+- `environment`: Python, NumPy, pandas, thư viện liên quan và hash mã nguồn; không ghi máy cụ thể làm giá trị kết quả.
+- `metrics`: dùng cùng tên cột với `binary_metrics`, ví dụ `roc_auc`, `gini`, `ks`, `log_loss`, `brier`, `cost_total`, `cost_per_customer`.
+
+Kết quả tổng hợp lưu dạng CSV một dòng mỗi cấu hình/cấu hình-pivot trong `results/tables/`; dự đoán lưu dạng CSV theo hàng khách hàng. Các cột dự đoán bắt buộc dùng thứ tự sau:
+
+| Cột | Kiểu/ý nghĩa |
+|---|---|
+| `ID` | Mã khách hàng, lấy từ split manifest |
+| `y` | Nhãn 0/1 |
+| `pd` hoặc `decision` | Logistic/MLP lưu xác suất PD ở `pd`; PLA lưu điểm quyết định ở `decision` |
+| `predicted` | Nhãn dự đoán theo ngưỡng đã ghi |
+| `threshold` | Ngưỡng dùng để tạo `predicted` |
+
+Nếu Logistic/MLP không hiệu chỉnh xác suất, không thay `pd` bằng sigmoid tùy ý rồi tuyên bố xác suất đã hiệu chỉnh. Với PLA, không tính log-loss/Brier từ `decision`. Tham số huấn luyện, bộ siêu tham số và learning curve lưu JSON/CSV riêng kèm `experiment_id`; không ghi đè kết quả hoặc split đã khóa.
 
 ## 7. Bảng/hình và kết quả hiện tại
 
