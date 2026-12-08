@@ -99,6 +99,19 @@ class DashboardContracts(unittest.TestCase):
             self.assertFalse(app.exception)
             self.assertTrue(app.warning)
 
+    @unittest.skipUnless((ROOT / "results/b3_run_metadata.json").exists(), "Run run_b3.py first")
+    def test_b3_model_and_large_comparison_do_not_generate_downloads_on_render(self):
+        chosen = next(key for key in self.experiments if key.startswith("B3_woe_momentum_lr1_"))
+        app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=30).run()
+        app.radio(key="page").set_value("Kết quả mô hình").run()
+        app.selectbox(key="experiment").set_value(chosen).run()
+        self.assertFalse(app.exception)
+        self.assertEqual(app.metric[0].value, f"{self.experiments[chosen].metrics['roc_auc']:.4f}")
+        with patch("src.dashboard.excel_bytes", side_effect=AssertionError("Excel must be deferred until download")):
+            app.radio(key="page").set_value("So sánh & xuất báo cáo").run()
+            self.assertFalse(app.exception)
+            self.assertEqual(len(app.dataframe[0].value), len(self.experiments))
+
 
 if __name__ == "__main__":
     unittest.main()

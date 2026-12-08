@@ -1,4 +1,4 @@
-"""Run the implemented person-A stage. B/C/D models are not implemented yet."""
+"""Prepare data/EDA/baseline; optionally run B3 Logistic experiments with --include-b3."""
 
 import argparse
 from datetime import datetime, timezone
@@ -32,6 +32,7 @@ def main(argv=None):
     parser.add_argument("--seed", type=int, help="Must equal 2026 + configured group (2033).")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
     parser.add_argument("--processed-dir", type=Path, default=ROOT / "data" / "processed")
+    parser.add_argument("--include-b3", action="store_true", help="Also run NumPy Logistic B3 on Train/Val.")
     args = parser.parse_args(argv)
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     seed = config["seed"] if args.seed is None else args.seed
@@ -106,7 +107,7 @@ def main(argv=None):
     scores = np.full(len(splits["val"]), train_prevalence)
     baseline = binary_metrics(splits["val"][TARGET], scores, threshold=0.5)
     baseline.update({"model": "constant_train_prevalence", "split": "val", "seed": seed,
-                     "pd_from_train": train_prevalence, "note": "Predicts majority class at threshold 0.5; no trained B3/B5 model."})
+                     "pd_from_train": train_prevalence, "note": "Constant reference only; trained models are stored separately in experiments/."})
     pd.DataFrame([baseline]).to_csv(output / "tables" / "baseline_val_metrics.csv", index=False)
     pd.DataFrame({"ID": splits["val"].ID, "y": splits["val"][TARGET], "pd": scores}).to_csv(
         output / "tables" / "baseline_val_predictions.csv", index=False)
@@ -140,6 +141,17 @@ def main(argv=None):
     print(f"Baseline arrays: train={X_train.shape}, val={X_val.shape}; Test reserved.")
     print(f"Validation constant baseline: AUC={baseline['roc_auc']:.4f}, Brier={baseline['brier']:.6f}")
     print(f"Completed in {elapsed:.2f}s excluding download. Outputs: {output}")
+    if args.include_b3:
+        from src.b3_experiments import run_b3
+        b3 = run_b3(processed_dir=processed, output_dir=output, seed=seed)
+        metadata_path = output / "run_metadata.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata.update({"stage": "person_1_data_eda_b3", "b3_summary": "b3_run_metadata.json",
+                         "completed_at_utc": datetime.now(timezone.utc).isoformat(),
+                         "runtime_seconds_excluding_download": time.perf_counter() - started,
+                         "remaining": ["B4/B5", "B6/B7", "R1-R4", "final Test evaluation", "final report"],
+                         "b3_verification_passed": b3["gradient_checks_passed"] and b3["reference_comparisons_passed"]})
+        save_json(metadata_path, metadata)
 
 
 if __name__ == "__main__":

@@ -140,7 +140,7 @@ def eda():
 
 
 def results(experiments):
-    key = st.selectbox("Thí nghiệm", list(experiments), format_func=exp_label)
+    key = st.selectbox("Thí nghiệm", list(experiments), format_func=exp_label, key="experiment")
     exp = experiments[key]
     p, score = exp.predictions, exp.score_column
     if key == "baseline_constant_val":
@@ -198,7 +198,7 @@ def results(experiments):
 
 
 def comparison(experiments):
-    keys = st.multiselect("Chọn thí nghiệm để so sánh và xuất", list(experiments), default=list(experiments), format_func=exp_label)
+    keys = st.multiselect("Chọn thí nghiệm để so sánh và xuất", list(experiments), default=list(experiments), format_func=exp_label, key="comparison_experiments")
     if not keys:
         st.info("Chọn ít nhất một thí nghiệm.")
         return
@@ -208,7 +208,7 @@ def comparison(experiments):
     frame = tables["Metrics"]
     st.caption("Toàn bộ Val · Cùng bộ chia đã khóa · Ngưỡng chính thức của từng thí nghiệm")
     st.dataframe(frame, hide_index=True, width="stretch")
-    metric = st.selectbox("Chỉ số so sánh", list(LABELS), format_func=LABELS.get)
+    metric = st.selectbox("Chỉ số so sánh", list(LABELS), format_func=lambda key: LABELS[key])
     chart_data = frame.dropna(subset=[metric])
     if chart_data.empty:
         st.info("Chỉ số này không áp dụng cho các mô hình đã chọn.")
@@ -219,11 +219,11 @@ def comparison(experiments):
     st.subheader("Xuất báo cáo")
     st.write("Tệp xuất chứa các thí nghiệm đang chọn, toàn bộ dự đoán Val và ngưỡng chính thức. Ngưỡng thử ở màn hình kết quả không được đưa vào báo cáo này.")
     a, b, c, d = st.columns(4)
-    a.download_button("Chỉ số · CSV", csv_bytes(frame), "val_metrics.csv", "text/csv", width="stretch")
-    b.download_button("Dự đoán · CSV", csv_bytes(tables["Predictions"]), "val_predictions.csv", "text/csv", width="stretch")
-    c.download_button("Báo cáo · Excel", excel_bytes(tables), "credit_lab_val.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch")
+    a.download_button("Chỉ số · CSV", lambda: csv_bytes(frame), "val_metrics.csv", "text/csv", width="stretch", on_click="ignore")
+    b.download_button("Dự đoán · CSV", lambda: csv_bytes(tables["Predictions"]), "val_predictions.csv", "text/csv", width="stretch", on_click="ignore")
+    c.download_button("Báo cáo · Excel", lambda: excel_bytes(tables), "credit_lab_val.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", width="stretch", on_click="ignore")
     if not chart_data.empty:
-        d.download_button("Biểu đồ · PNG", comparison_png(chart_data, metric), f"val_{metric}.png", "image/png", width="stretch")
+        d.download_button("Biểu đồ · PNG", lambda: comparison_png(chart_data, metric), f"val_{metric}.png", "image/png", width="stretch", on_click="ignore")
 
 
 if page == PAGES[0]:
