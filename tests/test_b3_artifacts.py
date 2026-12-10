@@ -9,7 +9,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from src.b3_experiments import load_inputs
+from src.b3_logistic_gd import load_inputs
 from src.dashboard import load_experiments
 from src.data_prep import FEATURE_COLUMNS, NUMERIC_COLUMNS
 from src.optim_linear import sigmoid

@@ -433,7 +433,7 @@ Không quy đổi số màn hình hoặc số tệp thành phần trăm hoàn th
 
 **Phụ trách:** Người 1. **Triển khai:** 05/12/2026. Tên khối theo [đề bài, trang 6](BCCD_HMNC_004295_DeBai_5De.pdf#page=6); áp dụng cho Đề 2 theo trang 13 là hồi quy logistic trên đặc trưng đã chuẩn hóa và đặc trưng WoE.
 
-- Mã: `src/optim_linear.py` (Logistic NumPy), `src/woe.py` (WoE học trên Train), `src/b3_experiments.py` và `run_b3.py` (thực nghiệm). `run_all.py --include-b3` chạy tích hợp.
+- Mã: `src/optim_linear.py` (Logistic NumPy), `src/woe.py` (WoE học trên Train), `src/b3_logistic_gd.py` và `run_b3.py` (thực nghiệm). `run_all.py --include-b3` chạy tích hợp.
 - Đã chạy 45 thí nghiệm NumPy và 2 đối chứng: chuẩn hóa/WoE với GD, SGD, mini-batch, Momentum; bốn learning rate `0,001; 0,01; 0,1; 1`; so sánh không chuẩn hóa và đối chứng không L2.
 - Bốn kiểm tra gradient trên float64 có sai số tương đối tối đa khoảng `3,21 × 10^-11`. Đối chứng scikit-learn cùng objective, `C=1/(18000×0,001)`, chênh AUC/Gini/KS/log-loss/Brier đều dưới `0,005`.
 - Cấu hình chọn theo log-loss Val: WoE + Momentum, learning rate 1, L2 0,001, 300 epoch; **AUC 0,778369**, **log-loss 0,431099**, **Brier 0,134919**. Đây là kết quả phát triển/chọn cấu hình trên Val, chưa phải Test.

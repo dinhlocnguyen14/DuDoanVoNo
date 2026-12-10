@@ -142,7 +142,7 @@ def main(argv=None):
     print(f"Validation constant baseline: AUC={baseline['roc_auc']:.4f}, Brier={baseline['brier']:.6f}")
     print(f"Completed in {elapsed:.2f}s excluding download. Outputs: {output}")
     if args.include_b3:
-        from src.b3_experiments import run_b3
+        from src.b3_logistic_gd import run_b3
         b3 = run_b3(processed_dir=processed, output_dir=output, seed=seed)
         metadata_path = output / "run_metadata.json"
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
