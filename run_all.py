@@ -1,4 +1,4 @@
-"""Prepare data/EDA/baseline; optionally run B3 Logistic experiments with --include-b3."""
+"""Prepare data/EDA/baseline; optionally add B3 Logistic and B4 PLA/Pocket."""
 
 import argparse
 from datetime import datetime, timezone
@@ -33,6 +33,8 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
     parser.add_argument("--processed-dir", type=Path, default=ROOT / "data" / "processed")
     parser.add_argument("--include-b3", action="store_true", help="Also run NumPy Logistic B3 on Train/Val.")
+    parser.add_argument("--include-b4", action="store_true", help="Also run NumPy PLA/Pocket B4 on Train/Val.")
+    parser.add_argument("--b4-epochs", type=int, default=100, help="Epoch budget for B4 experiments.")
     args = parser.parse_args(argv)
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     seed = config["seed"] if args.seed is None else args.seed
@@ -40,6 +42,8 @@ def main(argv=None):
         parser.error("Seed must match group 07: 2026 + 7 = 2033. Change config deliberately for another group.")
     if [config[k] for k in ["train_fraction", "val_fraction", "test_fraction"]] != [0.6, 0.2, 0.2]:
         parser.error("This assignment requires the fixed 60/20/20 split.")
+    if args.b4_epochs <= 0:
+        parser.error("--b4-epochs must be positive.")
 
     print(f"Group {config['group']:02d}; SEED={seed}; stage=data + EDA + validation baseline", flush=True)
     raw_path, source = download_data()
@@ -142,7 +146,7 @@ def main(argv=None):
     print(f"Validation constant baseline: AUC={baseline['roc_auc']:.4f}, Brier={baseline['brier']:.6f}")
     print(f"Completed in {elapsed:.2f}s excluding download. Outputs: {output}")
     if args.include_b3:
-        from src.b3_logistic_gd import run_b3
+        from src.logistic_experiments import run_b3
         b3 = run_b3(processed_dir=processed, output_dir=output, seed=seed)
         metadata_path = output / "run_metadata.json"
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
@@ -151,6 +155,18 @@ def main(argv=None):
                          "runtime_seconds_excluding_download": time.perf_counter() - started,
                          "remaining": ["B4/B5", "B6/B7", "R1-R4", "final Test evaluation", "final report"],
                          "b3_verification_passed": b3["gradient_checks_passed"] and b3["reference_comparisons_passed"]})
+        save_json(metadata_path, metadata)
+    if args.include_b4:
+        from src.perceptron_experiments import run_b4
+        b4 = run_b4(processed_dir=processed, output_dir=output, seed=seed, epochs=args.b4_epochs)
+        metadata_path = output / "run_metadata.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata.update({"stage": "person_1_data_eda_b3_b4" if args.include_b3 else "person_1_data_eda_b4",
+                         "b4_summary": "b4_run_metadata.json", "b4_verification_passed": b4["invariance_passed"],
+                         "completed_at_utc": datetime.now(timezone.utc).isoformat(),
+                         "runtime_seconds_excluding_download": time.perf_counter() - started,
+                         "remaining": ([] if args.include_b3 else ["B3 not run in this invocation"])
+                                      + ["B4.4 MLP comparison", "B5", "B6/B7", "R1-R4", "final Test evaluation", "final report"]})
         save_json(metadata_path, metadata)
 
 

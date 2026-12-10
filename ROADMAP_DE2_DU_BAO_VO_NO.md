@@ -98,10 +98,12 @@ Tên khối theo [đề bài, trang 6](BCCD_HMNC_004295_DeBai_5De.pdf#page=6). V
 **Bằng chứng kỹ thuật B3 — 05/12/2026:** 45 thí nghiệm NumPy, 2 đối chứng scikit-learn và 4 kiểm tra gradient; xem README mục 9 và `results/tables/b3_*.csv`. Dấu hoàn thành ở đây xác nhận triển khai/thực nghiệm, còn kiểm tra chéo và đưa diễn giải vào báo cáo học thuật. WoE là bộ bin nền học trên Train, chưa phải thẻ điểm R1.
 
 ### Khối B4: Perceptron & Pocket – Chương 2 (`1,0 đ`) *(Bắt buộc tự cài đặt NumPy)*
-- [ ] **B4.1:** Tự cài đặt PLA và Pocket (nhãn `+1` = vỡ nợ, `-1` = không vỡ nợ; $\tilde{x} = (x, 1)$, $\tilde{w} = 0$, mẫu sai khi $y \cdot g \le 0$).
-- [ ] **B4.2:** Kiểm tra tính khả tách tuyến tính của tập Train bằng `scipy.optimize.linprog` hoặc chứng minh PLA không hội tụ.
-- [ ] **B4.3:** Thực nghiệm số lỗi theo epoch (ít nhất 5 hạt giống), ảnh hưởng chuẩn hóa & thứ tự duyệt, kiểm chứng tính bất biến theo $\eta$ khi $\tilde{w}_0 = 0$.
+- [x] **B4.1:** PLA/Pocket NumPy trong `src/perceptron.py`; nhãn `+1` = vỡ nợ, `-1` = không vỡ nợ; $\tilde{x} = (x, 1)$, $\tilde{w} = 0$, cập nhật khi $y \cdot g \le 0$. Pocket mặc định kiểm tra cuối epoch; có chế độ sau từng cập nhật.
+- [x] **B4.2:** Đã dùng `scipy.optimize.linprog` xác nhận cặp mẫu Train cùng đặc trưng nhưng trái nhãn làm bài toán không khả thi. Bằng chứng ở `results/b4_separability.json`; không suy diễn chứng minh toán học chỉ từ việc PLA hết epoch.
+- [x] **B4.3:** Đã chạy 5 seed `2033…2037`, chuẩn hóa/chưa chuẩn hóa, thứ tự xáo trộn/cố định; có đường lỗi, trung bình ± độ lệch chuẩn và 12 kiểm chứng bất biến theo $\eta$ khi $\tilde{w}_0 = 0$.
 - [ ] **B4.4:** So sánh Perceptron với Logistic (B3) và MLP (B5) trên Val; vẽ vùng quyết định 2D.
+
+**Bằng chứng kỹ thuật B4 — 10/12/2026:** `run_b4.py --seed 2033` chạy 24 thí nghiệm chính và 2 mô hình PCA(2), mặc định 100 epoch. Có bảng so sánh Logistic trên cùng Val và vùng quyết định PLA/Pocket; B4.4 còn thiếu MLP. Xem README mục 10, `results/tables/b4_*.csv` và `results/figures/b4_*.png`. Dấu hoàn thành xác nhận triển khai/thực nghiệm, còn cần ghép phân tích vào báo cáo và kiểm tra chéo thành viên. Chưa dùng Test.
 
 ### Khối B5: Mạng Neural Nhiều Lớp (MLP) – Chương 3 (`2,0 đ`) *(Bắt buộc tự cài đặt NumPy)*
 - [ ] **B5.1:** Tự cài đặt MLP (lan truyền thuận dạng lô, lan truyền ngược BP1–BP4, cập nhật mini-batch), tầng ra `sigmoid + BCE`, ít nhất 2 hàm kích hoạt ẩn (`sigmoid, tanh, ReLU`).

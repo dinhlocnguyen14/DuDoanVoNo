@@ -1,7 +1,7 @@
 """Weight of Evidence (WoE) representations for Train-only encoding.
 
 Module gom 2 lop phuc vu 2 khoi cong viec khac nhau:
-    - WoEEncoder: ma hoa WoE cho khoi B3 Logistic/GD (src/b3_logistic_gd.py, khong rang buoc don dieu R1).
+    - WoEEncoder: ma hoa WoE cho khoi B3 Logistic/GD (src/logistic_experiments.py, khong rang buoc don dieu R1).
     - WoEBinner: phan nhom & ma hoa WoE cho Role D / R1 Scorecard (kem bang IV va kiem tra don dieu).
 
 Quy tac chong ro ri du lieu chung:

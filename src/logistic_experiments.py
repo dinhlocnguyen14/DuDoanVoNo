@@ -1,4 +1,4 @@
-"""Reproducible B3 logistic/GD experiments on the locked Train/Val split; never reads Test."""
+"""Logistic optimization experiments on the locked Train/Val split (B3); never reads Test."""
 
 import argparse
 from datetime import datetime, timezone
@@ -184,7 +184,7 @@ def run_b3(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results"
     environment = {"python": platform.python_version(), "packages": {
         name: importlib.metadata.version(name) for name in ["numpy", "pandas", "scikit-learn", "threadpoolctl"]},
         "blas_threads": 1}
-    source_files = ["run_b3.py", "run_all.py", "src/optim_linear.py", "src/woe.py", "src/b3_logistic_gd.py",
+    source_files = ["run_b3.py", "run_all.py", "src/optim_linear.py", "src/woe.py", "src/logistic_experiments.py",
                     "src/evaluate.py", "src/data_prep.py"]
     provenance = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in source_files}
     common = {**lock, "environment": environment, "code_sha256": provenance,
@@ -305,7 +305,9 @@ def run_b3(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results"
     trace_path = output / "tables/artifact_trace.csv"
     if trace_path.exists():
         trace = pd.read_csv(trace_path)
-        trace = trace[~trace.producer.eq("src/b3_logistic_gd.py:run_b3")]
+        # Replace earlier B3 trace rows too, including those using former module names.
+        trace = trace[~(trace.producer.eq("src/logistic_experiments.py:run_b3")
+                        | trace.requirement.eq("B3 Logistic/GD"))]
         artifacts = [f"tables/{name}" for name in ["b3_experiments.csv", "b3_gradient_checks.csv", "b3_sklearn_comparison.csv",
                      "b3_curvature.csv", "b3_momentum_updates.csv", "b3_woe_bins.csv"]]
         artifacts += ["figures/b3_learning_rates.png", "figures/b3_optimizer_curves.png", "b3_run_metadata.json",
@@ -314,7 +316,7 @@ def run_b3(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results"
                       ["metadata.json", "metrics.csv", "predictions.csv", "learning_curve.csv", "parameters.npz"]]
         artifacts += [f"experiments/{r['reference_experiment_id']}/{name}" for r in reference_rows for name in
                       ["metadata.json", "metrics.csv", "predictions.csv", "parameters.npz"]]
-        extra = pd.DataFrame([{"artifact": a, "requirement": "B3 Logistic/GD", "split": "train/val", "producer": "src/b3_logistic_gd.py:run_b3",
+        extra = pd.DataFrame([{"artifact": a, "requirement": "B3 Logistic/GD", "split": "train/val", "producer": "src/logistic_experiments.py:run_b3",
                                "seed": seed, "source_sha256": lock["source_sha256"], "config": "b3_run_metadata.json"} for a in artifacts])
         pd.concat([trace, extra], ignore_index=True).to_csv(trace_path, index=False)
     print(json.dumps({k: result[k] for k in ["numpy_experiments", "gradient_checks_passed", "reference_comparisons_passed",
