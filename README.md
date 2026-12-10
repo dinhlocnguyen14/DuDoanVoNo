@@ -28,6 +28,45 @@ Kế hoạch đầy đủ: [KE_HOACH_PHAT_TRIEN_VA_PHAN_CONG_DE2.md](KE_HOACH_PH
 
 ## 2. Cài đặt và chạy
 
+### Khởi động nhanh toàn bộ ứng dụng
+
+Mở PowerShell tại thư mục gốc dự án, tạo môi trường và cài cả hai nhóm dependency:
+
+```powershell
+cd D:\Project\HocMayNC
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-ui-lock.txt
+.\.venv\Scripts\python.exe -m pip install "xlrd>=2.0.1"
+```
+
+Sau đó chạy pipeline đầy đủ có B3 bằng seed của nhóm:
+
+```powershell
+.\.venv\Scripts\python.exe run_all.py --seed 2033 --include-b3
+```
+
+Khởi động giao diện Streamlit:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+Mở trình duyệt tại `http://127.0.0.1:8501`. Nhấn `Ctrl+C` trong cửa sổ terminal để dừng ứng dụng.
+
+Nếu đã chạy pipeline và chỉ cần mở lại giao diện:
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+Nếu chỉ muốn chạy lại thí nghiệm B3 trên bộ chia đã khóa:
+
+```powershell
+.\.venv\Scripts\python.exe run_b3.py --seed 2033
+```
+
 ### Giao diện Streamlit — Nguyễn Đình Lộc
 
 Ứng dụng tại `streamlit_app.py` có bốn màn hình: Tổng quan dữ liệu, Khám phá dữ liệu, Kết quả mô hình, So sánh và xuất báo cáo. Plotly hiển thị biểu đồ tương tác; Matplotlib tạo hình PNG; báo cáo có CSV UTF-8 BOM và Excel bốn sheet.
@@ -36,7 +75,7 @@ Chạy từ thư mục gốc dự án sau khi tạo `.venv`:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-ui-lock.txt
-.\.venv\Scripts\python.exe run_all.py --seed 2033
+.\.venv\Scripts\python.exe run_all.py --seed 2033 --include-b3
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
 ```
 
@@ -68,7 +107,8 @@ PowerShell tại thư mục dự án:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-lock.txt
-.\.venv\Scripts\python.exe run_all.py --seed 2033
+.\.venv\Scripts\python.exe -m pip install "xlrd>=2.0.1"
+.\.venv\Scripts\python.exe run_all.py --seed 2033 --include-b3
 ```
 
 `requirements.txt` khóa các thư viện trực tiếp; `requirements-lock.txt` ghi cả các phụ thuộc gián tiếp của môi trường đã chạy. Không cần kích hoạt virtualenv nếu dùng đường dẫn Python như trên.
