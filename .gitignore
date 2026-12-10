@@ -7,5 +7,6 @@ data/processed/
 results/artifacts/
 results/figures/
 results/tables/
+results/experiments/
 results/*.json
 KE_HOACH_PHAT_TRIEN_VA_PHAN_CONG_DE2.md
