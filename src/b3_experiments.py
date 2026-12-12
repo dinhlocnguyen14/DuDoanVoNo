@@ -7,6 +7,7 @@ import importlib.metadata
 import json
 from pathlib import Path
 import platform
+import sys
 import time
 import warnings
 
@@ -18,12 +19,15 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression as SklearnLogistic
 from threadpoolctl import threadpool_limits
 
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from src.data_prep import CATEGORICAL_COLUMNS, FEATURE_COLUMNS, NUMERIC_COLUMNS, TARGET, load_split
 from src.evaluate import binary_metrics
 from src.optim_linear import LogisticRegression, gradient_check, loss_gradient
 from src.woe import WoEEncoder
 
-ROOT = Path(__file__).resolve().parents[1]
 LEARNING_RATES = (0.001, 0.01, 0.1, 1.0)
 
 
@@ -331,3 +335,7 @@ def main(argv=None):
     parser.add_argument("--l2", type=float, default=0.001)
     args = parser.parse_args(argv)
     run_b3(**vars(args))
+
+
+if __name__ == "__main__":
+    main()
