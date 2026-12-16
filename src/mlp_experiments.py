@@ -1,3 +1,6 @@
+# Công dụng: Điều phối thí nghiệm MLP trên bốn bộ đặc trưng.
+# Hoạt động: Kiểm tra gradient, chọn cấu hình bằng Val và lưu mô hình cùng kết quả.
+
 """Chạy toàn bộ thí nghiệm B5 (MLP thuần NumPy) và B6.5 (4 bộ đặc trưng cho MLP).
 
 Quy tắc bắt buộc:
@@ -31,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.b3_experiments import load_inputs, save_json
+from src.logistic_experiments import load_inputs, save_json
 from src.data_prep import (
     BILL_COLUMNS,
     CATEGORICAL_COLUMNS,
@@ -55,7 +58,7 @@ from src.mlp import NumpyMLP, gradient_check
 # =============================================================================
 
 
-def run_b5_gradient_checks(output_dir, seed=2033):
+def run_mlp_gradient_checks(output_dir, seed=2033):
     """Chạy kiểm tra gradient sai phân trung tâm trên 3 kiến trúc và lưu bảng CSV."""
     rng = np.random.default_rng(seed)
     X_small = rng.normal(loc=0.0, scale=1.0, size=(12, 5))
@@ -355,7 +358,7 @@ def run_b65_feature_comparison(output_dir, frames, baseline_arrays, best_cfg, se
 # =============================================================================
 
 
-def run_b5(processed_dir=ROOT / "data/processed", output_dir=ROOT / "results", seed=2033):
+def run_mlp(processed_dir=ROOT / "data/processed", output_dir=ROOT / "results", seed=2033):
     """Chạy đầy đủ B5.2–B5.5 và B6.5 trên bộ chia đã khóa; trả về dict kết quả tóm tắt."""
     processed = Path(processed_dir).resolve()
     output = Path(output_dir).resolve()
@@ -386,9 +389,9 @@ def run_b5(processed_dir=ROOT / "data/processed", output_dir=ROOT / "results", s
         "blas_threads": 1,
     }
     tracked_files = [
-        "run_b5.py",
+        "run_mlp.py",
         "src/mlp.py",
-        "src/b5_experiments.py",
+        "src/mlp_experiments.py",
         "src/features.py",
         "src/evaluate.py",
         "src/data_prep.py",
@@ -410,7 +413,7 @@ def run_b5(processed_dir=ROOT / "data/processed", output_dir=ROOT / "results", s
     with threadpool_limits(limits=1):
         # 1. B5.2: Gradient check
         print("[B5.2] Chạy kiểm tra đạo hàm (Gradient Check)...", flush=True)
-        gc_df = run_b5_gradient_checks(output, seed=seed)
+        gc_df = run_mlp_gradient_checks(output, seed=seed)
 
         # 2. B5.3–B5.4: Ma trận thí nghiệm MLP trên tập baseline
         print("[B5.3-B5.4] Chạy ma trận thí nghiệm NumpyMLP trên Train/Val...", flush=True)
@@ -586,6 +589,10 @@ def run_b5(processed_dir=ROOT / "data/processed", output_dir=ROOT / "results", s
             numpy_meta,
             curve_df=histories[best_id],
         )
+        # Integration needs the fitted checkpoint, not a later retraining on Test.
+        import joblib
+        joblib.dump(best_model, output / "artifacts" / "b5_mlp_best_numpy.joblib")
+        joblib.dump(sk_model, output / "artifacts" / "b5_mlp_sklearn_ref.joblib")
 
         sk_meta = {
             **common_meta,
@@ -636,7 +643,7 @@ def main():
     parser.add_argument("--seed", type=int, default=2033, help="Hạt giống của nhóm (mặc định: 2033).")
     args = parser.parse_args()
 
-    summary = run_b5(seed=args.seed)
+    summary = run_mlp(seed=args.seed)
 
     print("\n=== TÓM TẮT B5 (VAL) ===")
     cols_b5 = ["experiment_id", "hidden_sizes", "activation", "init", "optimizer", "l2", "roc_auc", "log_loss", "runtime_seconds"]

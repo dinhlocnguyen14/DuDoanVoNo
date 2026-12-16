@@ -1,3 +1,6 @@
+# Công dụng: Cung cấp dữ liệu và công cụ xuất báo cáo cho giao diện.
+# Hoạt động: Đối chiếu ID/chỉ số với Val rồi tạo bảng, CSV, Excel và biểu đồ.
+
 """Read-only, validated dashboard inputs and in-memory report exports."""
 
 from dataclasses import dataclass

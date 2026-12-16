@@ -1,3 +1,6 @@
+# Công dụng: Tạo thống kê và hình khám phá dữ liệu.
+# Hoạt động: Phân tích Train rồi xuất bảng, biểu đồ, nhận xét và thông tin truy vết.
+
 """Train-only EDA with quantitative observations and artifact provenance."""
 
 from pathlib import Path

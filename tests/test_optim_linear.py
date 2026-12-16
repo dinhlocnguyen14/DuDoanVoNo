@@ -1,3 +1,6 @@
+# Công dụng: Kiểm thử Logistic và mã hóa WoE nền.
+# Hoạt động: Đối chiếu cập nhật, sai phân hữu hạn, thư viện và tính độc lập của Val.
+
 """Numerical, optimization and leakage contracts for B3."""
 
 import unittest

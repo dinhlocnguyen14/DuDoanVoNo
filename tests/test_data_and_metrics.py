@@ -1,3 +1,6 @@
+# Công dụng: Kiểm thử xử lý dữ liệu và công thức đánh giá.
+# Hoạt động: Dùng dữ liệu biết trước kết quả để kiểm tra chia tập, chỉ số và chi phí.
+
 """Meaningful contracts: leakage, customer separation, tied scores and cost rules."""
 
 import tempfile
