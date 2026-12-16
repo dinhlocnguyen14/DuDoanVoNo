@@ -1,3 +1,6 @@
+# Công dụng: Phân tích độ tin cậy PD và giải thích MLP.
+# Hoạt động: Làm trơn PD sau sắp xếp, tính Brier/reliability và gradient nhân đầu vào.
+
 """Phân tích chất lượng PD (R2) và Công bằng / Giải thích MLP (R4).
 
 Triển khai hai khối ứng dụng chính cho bài toán Dự báo vỡ nợ thẻ tín dụng:

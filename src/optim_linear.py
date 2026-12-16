@@ -1,3 +1,6 @@
+# Công dụng: Tự cài đặt Logistic và các bộ tối ưu bằng NumPy.
+# Hoạt động: Tính BCE/L2, gradient và cập nhật GD/SGD/mini-batch/Momentum để dự đoán PD.
+
 """NumPy binary Logistic regression: mean BCE + l2 * ||w||² / 2.
 
 The intercept is never penalized. Momentum is full-batch heavy ball:

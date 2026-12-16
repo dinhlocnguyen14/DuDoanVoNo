@@ -1,4 +1,7 @@
-"""Prepare data/EDA/baseline; optionally run B3 Logistic experiments with --include-b3."""
+# Công dụng: Chạy toàn bộ quy trình dữ liệu và thực nghiệm.
+# Hoạt động: Tạo bộ chia, rồi gọi các runner; --full-experiments chạy đủ các khối.
+
+"""Prepare data/EDA; --full-experiments runs integrated credit-risk experiments on Train/Val."""
 
 import argparse
 from datetime import datetime, timezone
@@ -33,7 +36,12 @@ def main(argv=None):
     parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
     parser.add_argument("--processed-dir", type=Path, default=ROOT / "data" / "processed")
     parser.add_argument("--include-b3", action="store_true", help="Also run NumPy Logistic B3 on Train/Val.")
+    parser.add_argument("--include-b4", action="store_true", help="Run PLA/Pocket B4 on Train/Val.")
+    parser.add_argument("--include-b5", action="store_true", help="Run MLP B5/B6.5 on Train/Val.")
+    parser.add_argument("--full-experiments", action="store_true", help="Run Logistic, MLP, PLA/Pocket and integrated credit-risk evaluation on Val.")
     args = parser.parse_args(argv)
+    if (args.processed_dir / "final_test_evaluation.json").exists():
+        parser.error("Final Test evaluation was reserved/performed; preserve the frozen study.")
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     seed = config["seed"] if args.seed is None else args.seed
     if seed != 2026 + config["group"] or seed != config["seed"]:
@@ -141,16 +149,40 @@ def main(argv=None):
     print(f"Baseline arrays: train={X_train.shape}, val={X_val.shape}; Test reserved.")
     print(f"Validation constant baseline: AUC={baseline['roc_auc']:.4f}, Brier={baseline['brier']:.6f}")
     print(f"Completed in {elapsed:.2f}s excluding download. Outputs: {output}")
-    if args.include_b3:
-        from src.b3_experiments import run_b3
-        b3 = run_b3(processed_dir=processed, output_dir=output, seed=seed)
+    if args.include_b3 or args.full_experiments:
+        from src.logistic_experiments import run_logistic
+        b3 = run_logistic(processed_dir=processed, output_dir=output, seed=seed)
         metadata_path = output / "run_metadata.json"
         metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
-        metadata.update({"stage": "person_1_data_eda_b3", "b3_summary": "b3_run_metadata.json",
+        metadata.update({"stage": "data_eda_logistic", "b3_summary": "b3_run_metadata.json",
                          "completed_at_utc": datetime.now(timezone.utc).isoformat(),
                          "runtime_seconds_excluding_download": time.perf_counter() - started,
                          "remaining": ["B4/B5", "B6/B7", "R1-R4", "final Test evaluation", "final report"],
                          "b3_verification_passed": b3["gradient_checks_passed"] and b3["reference_comparisons_passed"]})
+        save_json(metadata_path, metadata)
+
+    stages = []
+    if args.include_b5 or args.full_experiments:
+        from src.mlp_experiments import run_mlp
+        run_mlp(processed_dir=processed, output_dir=output, seed=seed)
+        stages.append("B5/B6.5")
+    if args.include_b4 or args.full_experiments:
+        from src.perceptron_experiments import run_perceptron
+        run_perceptron(processed_dir=processed, output_dir=output, seed=seed)
+        stages.append("B4")
+    if args.full_experiments:
+        from src.credit_risk_experiments import run_credit_risk
+        run_credit_risk(processed_dir=processed, output_dir=output, seed=seed)
+        stages.append("credit_risk")
+    if stages:
+        metadata_path = output / "run_metadata.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata.update(stage="credit_risk_train_val" if args.full_experiments else "integrated_train_val",
+                        additional_stages=stages,
+                        completed_at_utc=datetime.now(timezone.utc).isoformat(),
+                        runtime_seconds_excluding_download=time.perf_counter()-started)
+        if args.full_experiments:
+            metadata["remaining"] = ["Group review and final Test evaluation", "Academic report, signed appendices and slides", "Independent reproduction"]
         save_json(metadata_path, metadata)
 
 

@@ -1,3 +1,6 @@
+# Công dụng: Tải và xác minh dữ liệu gốc từ UCI.
+# Hoạt động: Kiểm tra bản lưu bằng SHA-256 hoặc tải XLS rồi lưu thông tin nguồn.
+
 """Download the original UCI workbook without extracting arbitrary ZIP paths."""
 
 import argparse

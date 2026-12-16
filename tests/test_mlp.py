@@ -1,3 +1,6 @@
+# Công dụng: Kiểm thử thuật toán mạng neural NumPy.
+# Hoạt động: Dùng bài toán nhỏ để kiểm tra gradient, khởi tạo, tối ưu và early stopping.
+
 """Unit tests for Role C: pure NumPy float64 MLP (src/mlp.py, B5.1-B5.5)."""
 
 import unittest

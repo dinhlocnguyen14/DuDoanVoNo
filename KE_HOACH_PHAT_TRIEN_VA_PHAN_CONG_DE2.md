@@ -1,5 +1,11 @@
 # Kế hoạch phát triển và phân công — Đề 2: Dự báo vỡ nợ và chấm điểm tín dụng
 
+> **Bổ sung 16/12/2026:** phần Người 1 so với `main@016c319` được triển khai và
+> truy vết trong [docs/CREDIT_RISK_WORKFLOW.md](docs/CREDIT_RISK_WORKFLOW.md).
+> Gồm tích hợp B4, Logistic B6.5/R4, scorecard R1, R3, B7.1 và runner/báo cáo Val.
+> Trạng thái ngày 05/12 bên dưới là lịch sử; Test cuối, báo cáo học thuật và xác
+> nhận kiểm tra chéo không được tự đánh dấu hoàn tất bởi thay đổi mã.
+
 ## 1. Phạm vi và tài liệu căn cứ
 
 Kế hoạch này tổng hợp phần đối chiếu yêu cầu, phân công, quy trình phát triển và lịch bàn giao cho nhóm thực hiện Đề 2.
@@ -406,7 +412,7 @@ Mục tiêu gần nhất là đủ điều kiện báo cáo tiến độ. Sau đ
 - Hướng dẫn chạy và bàn giao: [README.md](README.md).
 - Người 1 tiếp tục phần tích hợp khi có mô hình tuyến tính của mình và đầu ra MLP/đặc trưng từ Người 2: tích hợp mô hình, báo cáo tiến độ có kết quả GD/PLA, đánh giá cuối, hồ sơ đầy đủ và xác nhận chạy trên máy khác/Colab mới.
 
-- Lần chạy nền được ghi nhận tại **02/12/2026, 22:20:29 giờ Việt Nam**, giai đoạn `person_a_data_eda_baseline`. Tệp `results/run_metadata.json` hiện đã cập nhật lần chạy tích hợp B3 ngày 05/12, giai đoạn `person_1_data_eda_b3`; chưa phải toàn bộ thực nghiệm cuối.
+- Lần chạy nền được ghi nhận tại **02/12/2026, 22:20:29 giờ Việt Nam**, giai đoạn `person_a_data_eda_baseline`. Tệp `results/run_metadata.json` hiện đã cập nhật lần chạy tích hợp B3 ngày 05/12, giai đoạn `data_eda_logistic`; chưa phải toàn bộ thực nghiệm cuối.
 - Baseline Val hiện tại: **AUC = 0,5**, Brier ≈ **0,172252**, chi phí **6.635** tại ngưỡng **0,5**. Đây là xác suất hằng theo tỷ lệ Train, không phải kết quả Logistic/MLP.
 - Lần kiểm chứng đã thực hiện: **17 kiểm thử đạt** (11 dữ liệu/chỉ số, 6 giao diện/báo cáo); HTTP 200 và health check OK. Chưa kiểm tra trực quan trên trình duyệt hoặc máy khác.
 - `results/reproducibility_check.json` lưu bằng chứng 26 tệp giống hệt từng byte cho lần kiểm tra phần A trên cùng máy; không đại diện cho toàn bộ ứng dụng hoặc thực nghiệm chưa triển khai.
@@ -433,7 +439,7 @@ Không quy đổi số màn hình hoặc số tệp thành phần trăm hoàn th
 
 **Phụ trách:** Người 1. **Triển khai:** 05/12/2026. Tên khối theo [đề bài, trang 6](BCCD_HMNC_004295_DeBai_5De.pdf#page=6); áp dụng cho Đề 2 theo trang 13 là hồi quy logistic trên đặc trưng đã chuẩn hóa và đặc trưng WoE.
 
-- Mã: `src/optim_linear.py` (Logistic NumPy), `src/woe.py` (WoE học trên Train), `src/b3_experiments.py` và `run_b3.py` (thực nghiệm). `run_all.py --include-b3` chạy tích hợp.
+- Mã: `src/optim_linear.py` (Logistic NumPy), `src/woe.py` (WoE học trên Train), `src/logistic_experiments.py` và `run_logistic.py` (thực nghiệm). `run_all.py --include-b3` chạy tích hợp.
 - Đã chạy 45 thí nghiệm NumPy và 2 đối chứng: chuẩn hóa/WoE với GD, SGD, mini-batch, Momentum; bốn learning rate `0,001; 0,01; 0,1; 1`; so sánh không chuẩn hóa và đối chứng không L2.
 - Bốn kiểm tra gradient trên float64 có sai số tương đối tối đa khoảng `3,21 × 10^-11`. Đối chứng scikit-learn cùng objective, `C=1/(18000×0,001)`, chênh AUC/Gini/KS/log-loss/Brier đều dưới `0,005`.
 - Cấu hình chọn theo log-loss Val: WoE + Momentum, learning rate 1, L2 0,001, 300 epoch; **AUC 0,778369**, **log-loss 0,431099**, **Brier 0,134919**. Đây là kết quả phát triển/chọn cấu hình trên Val, chưa phải Test.

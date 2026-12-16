@@ -1,3 +1,6 @@
+# Công dụng: Hiển thị giao diện khám phá dữ liệu và mô hình vỡ nợ.
+# Hoạt động: Đọc kết quả đã kiểm tra, hiển thị bảng/biểu đồ và xuất báo cáo bằng Streamlit.
+
 """Credit risk research dashboard. Run with streamlit run streamlit_app.py."""
 
 import numpy as np

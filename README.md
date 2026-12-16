@@ -10,6 +10,15 @@ Dự báo vỡ nợ và chấm điểm tín dụng khách hàng thẻ trên bộ
 
 ## 1. Trạng thái triển khai
 
+**Cập nhật 16/12/2026 — bàn giao Người 1:** đã tích hợp PLA/Pocket từ nhánh
+`PLA/Pocket`, bổ sung scorecard R1, chính sách chi phí R3, Logistic B6.5/R4,
+tính tay GD/PLA B7.1 và tổng hợp cùng MLP trên Val. Chạy toàn bộ bằng
+`python run_all.py --seed 2033 --full-experiments`; xem
+[hướng dẫn, công thức và giới hạn bàn giao](docs/CREDIT_RISK_WORKFLOW.md).
+Đầu ra chính: `results/credit_risk_report_val.html`, `results/credit_risk_freeze.json`.
+Đánh giá Test là bước riêng sau khi cả nhóm chốt; các đoạn cập nhật 05/12 dưới đây
+là lịch sử bàn giao nền, không phải danh sách thiếu hiện tại.
+
 Đã triển khai phần A ở giai đoạn chuẩn bị dữ liệu, EDA và hạ tầng đánh giá:
 
 - Tải dữ liệu gốc và ghi nguồn, thời điểm tải, kích thước, SHA-256.
@@ -22,7 +31,11 @@ Dự báo vỡ nợ và chấm điểm tín dụng khách hàng thẻ trên bộ
 
 **Cập nhật 05/12/2026:** Đã triển khai thêm **B3 — Tối ưu Gradient Descent**: hồi quy logistic NumPy + L2, GD/SGD/mini-batch/Momentum, WoE học trên Train, kiểm tra gradient và đối chứng scikit-learn. Có 45 thí nghiệm NumPy và 2 đối chứng trên Val; kết quả và phân tích ở mục 9.
 
-`run_all.py` mặc định chạy nền dữ liệu/EDA/baseline; thêm `--include-b3` để chạy cả B3. `run_b3.py` chạy riêng B3 trên bộ chia đã khóa. PLA/MLP, đặc trưng mới, PCA/LDA, thẻ điểm hoàn chỉnh, tính tay và R1–R4 còn ở các bước tiếp theo. Baseline xác suất hằng vẫn được giữ làm mốc so sánh.
+`run_all.py` mặc định chạy nền dữ liệu/EDA/baseline; các cờ `--include-b3`,
+`--include-b4`, `--include-b5` thêm từng khối. `--full-experiments` chạy cả ba và bàn giao
+tích hợp. Baseline xác suất hằng được giữ làm mốc. R1–R4 đã có kết quả phát triển
+trên Val; các yêu cầu trên Test và hồ sơ học thuật cuối được theo dõi riêng trong
+`docs/CREDIT_RISK_WORKFLOW.md`.
 
 Kế hoạch đầy đủ: [KE_HOACH_PHAT_TRIEN_VA_PHAN_CONG_DE2.md](KE_HOACH_PHAT_TRIEN_VA_PHAN_CONG_DE2.md).
 
@@ -64,7 +77,7 @@ Nếu đã chạy pipeline và chỉ cần mở lại giao diện:
 Nếu chỉ muốn chạy lại thí nghiệm B3 trên bộ chia đã khóa:
 
 ```powershell
-.\.venv\Scripts\python.exe run_b3.py --seed 2033
+.\.venv\Scripts\python.exe run_logistic.py --seed 2033
 ```
 
 ### Giao diện Streamlit — Nguyễn Đình Lộc
@@ -81,7 +94,7 @@ Chạy từ thư mục gốc dự án sau khi tạo `.venv`:
 
 Mở `http://127.0.0.1:8501`. Nếu đã có đầy đủ đầu ra pipeline, bỏ qua bước `run_all.py`. Dừng ứng dụng bằng `Ctrl+C`. `requirements-ui.txt` khóa các thư viện trực tiếp; `requirements-ui-lock.txt` lưu toàn bộ môi trường giao diện. Bộ thư viện pipeline vẫn có tệp khóa riêng như hướng dẫn bên dưới.
 
-Ứng dụng đọc baseline và các kết quả Logistic B3 đã sinh trên 6.000 mẫu Val; PLA/MLP chưa triển khai. Chạy `run_b3.py` hoặc thêm `--include-b3` vào lệnh pipeline để tạo các kết quả Logistic. EDA dùng Train; ứng dụng không đọc `test.csv` hoặc tự huấn luyện khi đổi màn hình. CSV/Excel/PNG được tạo khi bấm tải xuống để tránh chặn trang khi có nhiều thí nghiệm.
+Ứng dụng đọc baseline và các kết quả Logistic B3 đã sinh trên 6.000 mẫu Val; PLA/MLP chưa triển khai. Chạy `run_logistic.py` hoặc thêm `--include-b3` vào lệnh pipeline để tạo các kết quả Logistic. EDA dùng Train; ứng dụng không đọc `test.csv` hoặc tự huấn luyện khi đổi màn hình. CSV/Excel/PNG được tạo khi bấm tải xuống để tránh chặn trang khi có nhiều thí nghiệm.
 
 - Màn hình kết quả cho phép thử ngưỡng Val và tra cứu ID. Thử ngưỡng không sửa tệp nguồn; bộ lọc ID không thay đổi chỉ số toàn bộ Val.
 - Màn hình xuất báo cáo dùng ngưỡng chính thức và toàn bộ Val của các thí nghiệm đang chọn. Excel gồm `Metrics`, `Predictions`, `Config`, `DataSummary`.
@@ -316,7 +329,7 @@ Tên khối theo [đề bài, trang 6](BCCD_HMNC_004295_DeBai_5De.pdf#page=6). �
 Nếu đã có dữ liệu và bộ chia khóa:
 
 ```powershell
-.\.venv\Scripts\python.exe run_b3.py --seed 2033
+.\.venv\Scripts\python.exe run_logistic.py --seed 2033
 ```
 
 Chạy từ dữ liệu gốc qua EDA, baseline và B3:
