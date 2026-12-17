@@ -1,3 +1,6 @@
+# Công dụng: Tính chỉ số phân loại, chi phí và độ bất định.
+# Hoạt động: Nhận nhãn/điểm để tính metrics, đường ngưỡng, bootstrap và chỉ số theo nhóm.
+
 """Shared binary metrics; these functions never fit or select a model implicitly."""
 
 import numpy as np

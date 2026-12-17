@@ -1,3 +1,6 @@
+# Công dụng: Kiểm thử đặc trưng, giảm chiều và WoE.
+# Hoạt động: Đối chiếu công thức/thư viện, kiểm tra chọn biến, mã lạ và chống rò rỉ.
+
 """Unit tests for Role D: src/features.py (B6.1-B6.4) and src/woe.py (R1 Scorecard)."""
 
 import unittest

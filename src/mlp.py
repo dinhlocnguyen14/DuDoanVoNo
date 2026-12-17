@@ -1,3 +1,6 @@
+# Công dụng: Tự cài đặt mạng neural nhiều lớp bằng NumPy.
+# Hoạt động: Lan truyền thuận/ngược theo batch, tối ưu SGD/Momentum và kiểm tra gradient.
+
 """Multi-Layer Perceptron (MLP) tự cài đặt bằng thuần NumPy (float64).
 
 Triển khai khối B5 cho bài toán Dự báo vỡ nợ thẻ tín dụng (Nhóm G=7, SEED=2033):
