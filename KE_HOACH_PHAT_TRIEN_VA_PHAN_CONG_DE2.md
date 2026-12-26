@@ -15,7 +15,7 @@ Kế hoạch này tổng hợp phần đối chiếu yêu cầu, phân công, qu
 - Roadmap: [ROADMAP_DE2_DU_BAO_VO_NO.md](ROADMAP_DE2_DU_BAO_VO_NO.md).
 - Đề bài: [BCCD_HMNC_004295_DeBai_5De.pdf](BCCD_HMNC_004295_DeBai_5De.pdf).
 - Các phần PDF được dùng để đối chiếu: yêu cầu chung trang 2–9; Đề 2 trang 13–15; cấu trúc báo cáo, hồ sơ và kiểm tra trước khi nộp trang 22–30.
-- Phân công cập nhật ngày **05/12/2026**: **2 người** — Người 1 nhận toàn bộ phần A + B; Người 2 nhận toàn bộ phần C + D.
+- Phân công hiện tại: **4 người**. Ghi chú ngày 05/12/2026 về phân công 2 người được giữ làm lịch sử tiến độ; trách nhiệm sắp tới được chia lại ở mục 3.
 - `T0`: ngày giảng viên công bố đề, **chưa được cung cấp**; chưa quy đổi được hạn nộp và chưa đủ căn cứ kết luận đúng/chậm hạn.
 - Mã nhóm đã xác nhận: `G = 7`; `SEED = 2026 + G = 2033`.
 
@@ -39,40 +39,42 @@ Roadmap đã bao phủ B1–B10. Kế hoạch này bổ sung tiêu chí nghiệm
 
 ## 3. Phân công nhân sự
 
-**Cập nhật phân công ngày 05/12/2026:** Gộp bốn vai trò cũ thành hai người: **Người 1 = A + B**, **Người 2 = C + D**. Việc gộp phân công không tự thay đổi trạng thái hoàn thành. B3 được triển khai bổ sung ngày 05/12/2026, có bằng chứng riêng tại mục 8.3.
+**Lịch sử:** ngày 05/12/2026, bốn vai trò cũ từng được gộp thành hai đầu mối (Người 1 = A + B; Người 2 = C + D). Trạng thái và bằng chứng đã ghi theo thời điểm đó không đổi. Phân công làm việc hiện tại được chia lại cho bốn người để giảm tải và có chủ sở hữu rõ cho từng nhánh.
 
-### 3.1. Phân công nhóm 2 người
+### 3.1. Phân công nhóm 4 người
 
-Điền tên thật cho Người 1 và Người 2 sau khi nhóm thống nhất. Mỗi người phụ trách cả mã, thực nghiệm, phân tích và phần báo cáo của hai vai trò được gộp. A–D chỉ còn dùng để truy vết phần việc cũ.
+Điền tên thật vào bốn vị trí sau khi nhóm thống nhất. Phân công dưới đây tách theo sản phẩm bàn giao và phụ thuộc kỹ thuật; mọi người cùng dùng dữ liệu/split và giao diện đã chốt. Nguyễn Đình Lộc đã nhận phần giao diện Streamlit, tích hợp kết quả và xuất báo cáo từ 02/12/2026; nhóm xác nhận người này thuộc một trong bốn vị trí và ghi tên tương ứng, không tạo vị trí thứ năm.
 
-Nguyễn Đình Lộc đã được giao giao diện Streamlit, tích hợp kết quả và xuất báo cáo từ ngày 02/12/2026. Chưa xác định Nguyễn Đình Lộc là Người 1 hay Người 2; trách nhiệm giao diện được giữ theo phân công đã có, không tính thành người thứ ba.
-
-| Người phụ trách | Phần việc gộp                                       | Phần chính                                                                               | Tệp dự kiến                                                                                                                                  | Trách nhiệm bàn giao                                                                                                                        |
-| --------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Người 1**     | **A + B** — Dữ liệu, tích hợp và mô hình tuyến tính | B1, B3, B4, khung đánh giá B9, khả năng tái lập B10, R3; Logistic và quy đổi điểm của R1 | `data/download_data.py`, `src/data_prep.py`, `src/evaluate.py`, `run_all.py`, `src/optim_linear.py`, `src/perceptron.py`, `src/scorecard.py` | Dữ liệu chuẩn, split chung, EDA, bộ chỉ số, Logistic, PLA/Pocket, thí nghiệm tối ưu, ngưỡng chi phí, thẻ điểm, tổng hợp kết quả và đóng gói |
-| **Người 2**     | **C + D** — Mạng neural và đặc trưng                | B5, B6, R2; phân bin/WoE của R1; giải thích MLP và phối hợp R4                           | `src/mlp.py`, `src/pd_analysis.py`, `src/features.py`, `src/woe.py`                                                                          | MLP NumPy, gradient check, đối chứng thư viện, phân tích chất lượng PD, đặc trưng mới, Fisher/IV, PCA/LDA, chọn đặc trưng và dữ liệu WoE    |
+| Người phụ trách | Phần chính | Tệp dự kiến | Trách nhiệm bàn giao |
+| --------------- | ---------- | ----------- | ------------------- |
+| **Người 1 — Dữ liệu và Logistic** | B1, B3; dữ liệu, EDA, split, Logistic/GD và kiểm tra gradient | `data/download_data.py`, `src/data_prep.py`, `src/optim_linear.py` | Bộ dữ liệu và split dùng chung; EDA; thí nghiệm GD/SGD/mini-batch/Momentum; đối chứng Val; hợp đồng đầu vào/đầu ra cho các mô hình |
+| **Người 2 — Perceptron và đánh giá** | B4, phần đánh giá B9/B10, R3; tích hợp runner và kết quả | `src/perceptron.py`, `src/evaluate.py`, `run_all.py` | PLA/Pocket và kiểm tra khả tách; so sánh trên Val; bootstrap và phân tích lỗi; chọn ngưỡng R3 trên Val; tái lập và bảng kết quả tổng hợp |
+| **Người 3 — MLP và PD** | B5, R2; phần MLP của B7 và R4 | `src/mlp.py`, `src/mlp_experiments.py`, `src/pd_analysis.py` | MLP NumPy, gradient check, đối chứng thư viện, learning curve; phân tích hiệu chỉnh PD; giải thích MLP và kết quả theo nhóm |
+| **Người 4 — Đặc trưng và thẻ điểm** | B6, phần PCA/LDA của B7, R1; phối hợp R4 | `src/features.py`, `src/woe.py`, `src/scorecard.py`, `src/hand_calc.py` | Fisher/IV, ít nhất 5 đặc trưng mới, PCA/LDA, chọn đặc trưng; bin/WoE học trên Train; Logistic WoE và bảng điểm thành phần; dữ liệu đặc trưng cho so sánh B6.5 |
 
 ### 3.2. Phân công các phần chung
 
 | Phần             | Phân công                                                                                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B2 — Lý thuyết   | Mỗi người viết lý thuyết phần mình; Người 1 thống nhất ký hiệu và trích dẫn.                                                                       |
-| B7 — Tính tay    | Người 1 chọn/kiểm tra 6 mẫu và làm GD/PLA; Người 2 làm MLP, PCA/LDA. Hai người kiểm tra chéo; kết quả đối chiếu tập hợp trong `src/hand_calc.py`.  |
-| R4 — Công bằng   | Người 2 chuẩn bị bộ đầu vào có/không thuộc tính nhạy cảm và huấn luyện MLP; Người 1 huấn luyện mô hình tuyến tính, tổng hợp chỉ số theo giới tính. |
-| B9 và kết luận   | Người 1 ghép bảng; mỗi người giải thích kết quả thuộc phần mình.                                                                                   |
-| B10 và hồ sơ     | Người 1 kiểm tra cấu trúc; từng người cung cấp hướng dẫn chạy và truy vết kết quả của mình.                                                        |
-| Slide và vấn đáp | Mỗi người trình bày phần phụ trách, đồng thời đọc và giải thích được các phần còn lại.                                                             |
+| B2 — Lý thuyết   | Mỗi người viết lý thuyết phần mình; Người 1 thống nhất ký hiệu, trích dẫn và định dạng. |
+| B7 — Tính tay    | Người 1 chốt dữ liệu/đặc trưng; Người 2 làm GD/PLA; Người 3 làm MLP; Người 4 làm PCA/LDA. Người 2 tập hợp trong `src/hand_calc.py`; cả nhóm kiểm tra chéo. |
+| R4 — Công bằng   | Người 3 chuẩn bị/đánh giá MLP; Người 4 chuẩn bị đặc trưng và giải thích thẻ điểm; Người 1/2 chạy Logistic, tổng hợp chỉ số theo giới tính và kiểm tra quy trình. |
+| B9 và kết luận   | Người 2 ghép bảng; mỗi người giải thích kết quả thuộc phần mình và cùng trả lời câu hỏi nghiên cứu. |
+| B10 và hồ sơ     | Người 2 kiểm tra cấu trúc, runner và tái lập; từng người cung cấp hướng dẫn chạy, truy vết số liệu và nội dung phụ lục của mình. |
+| Slide và vấn đáp | Mỗi người trình bày phần phụ trách, đồng thời đọc và giải thích được các phần còn lại. |
 
 Tỉ lệ đóng góp được ghi theo công việc thực tế, lịch sử commit và thống nhất của nhóm; tổng bằng 100%, có chữ ký khi nộp.
 
-### 3.3. Tiến độ gộp và cách bàn giao
+### 3.3. Tiến độ ghi nhận và cách bàn giao
 
-| Người phụ trách | Đã có theo cập nhật 05/12/2026                                                                                                           | Công việc còn lại                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Người 1 (A + B) | Nền dữ liệu/EDA/split/đánh giá; B3 Logistic + L2, GD/SGD/mini-batch/Momentum, WoE Train, kiểm tra gradient, thực nghiệm và đối chứng Val | Kiểm tra chéo B3; PLA/Pocket, GD/PLA tính tay, thẻ điểm R1, R3, tích hợp MLP/đặc trưng, báo cáo tiến độ, đánh giá cuối và hồ sơ                     |
-| Người 2 (C + D) | Dữ liệu và một số thống kê nền hỗ trợ; chưa có mô hình MLP hoặc bộ thực nghiệm đặc trưng                                                 | MLP và gradient check, Fisher/IV, ≥5 đặc trưng mới, PCA/LDA, chọn đặc trưng, phân bin/WoE, tính tay MLP/PCA/LDA, R2 và phần giải thích/công bằng R4 |
+| Người phụ trách | Đã có theo cập nhật 05/12/2026 | Công việc còn lại theo phân công 4 người |
+| --------------- | ----------------------------- | -------------------------------------- |
+| Người 1 — Dữ liệu và Logistic | Nền dữ liệu/EDA/split/đánh giá; B3 Logistic + L2, GD/SGD/mini-batch/Momentum, WoE nền, kiểm tra gradient, thực nghiệm và đối chứng Val | Kiểm tra chéo B3; chốt dữ liệu/split; duy trì Logistic và bàn giao dự đoán/hợp đồng đầu vào cho Người 2–4 |
+| Người 2 — Perceptron và đánh giá | Các đầu việc B4/R3/B9/B10 từng thuộc đầu mối tích hợp cũ | PLA/Pocket; B7 phần GD/PLA; R3; bootstrap, phân tích lỗi, runner, tích hợp và hồ sơ |
+| Người 3 — MLP và PD | Chưa có mô hình MLP hoặc phân tích PD trong cập nhật 05/12 | MLP và gradient check; B7 phần MLP; R2; đóng góp MLP vào B6.5/R4 |
+| Người 4 — Đặc trưng và thẻ điểm | Dữ liệu và một số thống kê nền hỗ trợ; chưa có bộ thực nghiệm đặc trưng đầy đủ | Fisher/IV, ≥5 đặc trưng mới, PCA/LDA, chọn đặc trưng, phân bin/WoE, R1, B7 phần PCA/LDA và dữ liệu B6.5 |
 
-Người 1 bàn giao dữ liệu/split và bộ đánh giá cho Người 2; Người 2 trả lại phép biến đổi đặc trưng, WoE, mô hình MLP và kết quả để Người 1 tích hợp. Hai người kiểm tra chéo đầu ra của nhau. Mỗi người sắp xếp các phần việc của mình theo phụ thuộc; các nhánh song song trong kế hoạch là giữa hai người, không giả định còn bốn người thực hiện độc lập.
+Người 1 bàn giao dữ liệu/split và giao diện đánh giá dùng chung. Người 3 và Người 4 phát triển song song MLP và đặc trưng, thống nhất tên/thứ tự cột trước khi chạy B6.5. Người 2 phụ trách PLA/Pocket, ngưỡng chi phí và tích hợp; nhận dự đoán từ các nhánh để tổng hợp Val/Test. Từng nhánh kiểm tra chéo với một nhánh khác trước khi nghiệm thu.
 
 ## 4. Quy ước kỹ thuật và cách phối hợp
 
@@ -185,7 +187,7 @@ Các bước dưới đây là yêu cầu triển khai/nghiệm thu toàn dự �
 
 Đã có manifest/khóa bộ chia để bàn giao; chưa có xác nhận sử dụng từ tất cả thành viên. Các mã PAY `-2/0` được giữ riêng và có bảng đối chiếu, chưa khẳng định được định nghĩa chính thức.
 
-**Phối hợp:** sau khi bàn giao dữ liệu nền, Người 1 cài mô hình tuyến tính trên dữ liệu nhỏ tự tạo; Người 2 cài MLP và thiết kế công thức đặc trưng theo thứ tự ưu tiên.
+**Phối hợp:** Người 1 bàn giao dữ liệu nền; Người 2 phát triển Perceptron/đánh giá, Người 3 phát triển MLP, Người 4 thiết kế đặc trưng và WoE. Các nhánh dùng dữ liệu nhỏ tự tạo trước khi split chung sẵn sàng.
 
 ### 5.3. Bước 3 — Xây các mô-đun lõi song song
 
@@ -193,10 +195,10 @@ Các bước dưới đây là yêu cầu triển khai/nghiệm thu toàn dự �
 
 | Nhánh      | Người   | Công việc                                                               | Điều kiện bàn giao                                                                                                                |
 | ---------- | ------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Tuyến tính | Người 1 | Logistic + L2; GD, SGD, mini-batch, Momentum; PLA và Pocket             | Gradient Logistic có sai số tương đối ≤ `10^-6` trên float64; đối chiếu thư viện; PLA đúng quy tắc `y*g <= 0`                     |
-| MLP        | Người 2 | Forward theo batch, BP1–BP4, mini-batch, Momentum, ít nhất 2 activation | Gradient check toàn bộ tham số trên ít nhất 2 kiến trúc, có mạng ≥ 2 tầng ẩn; sai số ≤ `10^-6`; bảng sai số theo ma trận trọng số |
-| Đặc trưng  | Người 2 | Fisher/IV, ≥ 5 đặc trưng mới, PCA/LDA, chọn đặc trưng, phân bin/WoE     | Công thức và tên cột rõ; không NaN/Inf; PCA đối chiếu trị riêng ≤ `10^-6`                                                         |
-| Đánh giá   | Người 1 | ROC-AUC, Gini, KS, log-loss, Brier, chi phí; baseline; xuất bảng/hình   | Cùng đầu vào cho cùng kết quả; hàm đánh giá không tự huấn luyện/chọn mô hình                                                      |
+| Tuyến tính | Người 1 | Logistic + L2; GD, SGD, mini-batch, Momentum                            | Gradient Logistic có sai số tương đối ≤ `10^-6` trên float64; đối chiếu thư viện                                                  |
+| Perceptron và đánh giá | Người 2 | PLA/Pocket; ROC-AUC, Gini, KS, log-loss, Brier, chi phí; baseline | PLA đúng quy tắc `y*g <= 0`; hàm đánh giá cùng đầu vào cho cùng kết quả và không tự huấn luyện/chọn mô hình |
+| MLP        | Người 3 | Forward theo batch, BP1–BP4, mini-batch, Momentum, ít nhất 2 activation | Gradient check toàn bộ tham số trên ít nhất 2 kiến trúc, có mạng ≥ 2 tầng ẩn; sai số ≤ `10^-6`; bảng sai số theo ma trận trọng số |
+| Đặc trưng  | Người 4 | Fisher/IV, ≥ 5 đặc trưng mới, PCA/LDA, chọn đặc trưng, phân bin/WoE     | Công thức và tên cột rõ; không NaN/Inf; PCA đối chiếu trị riêng ≤ `10^-6`                                                         |
 
 **Đặc trưng mới đề xuất:**
 
@@ -214,7 +216,7 @@ Các tỷ lệ phải ghi cách xử lý mẫu số bằng 0; xu hướng phải
 
 ### 5.4. Bước 4 — Tích hợp phiên bản đầu và nộp tiến độ
 
-**Phụ trách:** Người 1 tích hợp và sửa mô hình tuyến tính; Người 2 sửa MLP/đặc trưng; hai người kiểm tra chéo.
+**Phụ trách:** Người 1 tích hợp Logistic; Người 2 tích hợp PLA/Pocket và đánh giá; Người 3 tích hợp MLP; Người 4 tích hợp đặc trưng/WoE. Người 2 điều phối bản tiến độ; mỗi nhánh có một người kiểm tra chéo.
 
 **Luồng tích hợp:**
 
@@ -234,7 +236,7 @@ Dữ liệu → Tiền xử lý → Mô hình → Dự đoán Val → Chỉ số
 
 ### 5.5. Bước 5 — Chạy ma trận thực nghiệm trên Train/Val
 
-**Phụ trách:** Người 1 thực nghiệm mô hình tuyến tính và tổng hợp; Người 2 thực nghiệm MLP/đặc trưng.
+**Phụ trách:** Người 1 thực nghiệm Logistic; Người 2 chạy PLA/Pocket, chỉ số và tổng hợp; Người 3 thực nghiệm MLP; Người 4 thực nghiệm đặc trưng/WoE.
 
 **Phụ thuộc:** mô-đun đã được kiểm chứng và tích hợp.
 
@@ -262,9 +264,9 @@ Với B6.5, giữ cùng split và quy trình đánh giá; công bố cấu hình
 
 #### A. Tính tay — B7
 
-- Người 1 chọn 6 mẫu đúng đoạn mã trang 8 PDF: 3 mẫu dương, 3 mẫu âm; dùng `np.random.default_rng(SEED)`; thứ tự xen kẽ `+, -, +, -, +, -`. Lưu ID và thứ tự mẫu.
-- Người 2 chọn 2 đặc trưng có Fisher lớn nhất, chuẩn hóa z-score theo Train.
-- Người 1 làm GD/PLA; Người 2 làm MLP và PCA/LDA.
+- Người 2 chọn 6 mẫu đúng đoạn mã trang 8 PDF: 3 mẫu dương, 3 mẫu âm; dùng `np.random.default_rng(SEED)`; thứ tự xen kẽ `+, -, +, -, +, -`. Lưu ID và thứ tự mẫu.
+- Người 4 chọn 2 đặc trưng có Fisher lớn nhất, chuẩn hóa z-score theo Train.
+- Người 1 làm GD; Người 2 làm PLA; Người 3 làm MLP; Người 4 làm PCA/LDA.
 - Làm tròn theo yêu cầu 4 chữ số thập phân; đối chiếu với mã, sai khác không quá `10^-4`.
 
 | Phần            | Quy ước phải giữ                                                                                                                                                                                                                                                                           |
@@ -279,10 +281,10 @@ Với B6.5, giữ cùng split và quy trình đánh giá; công bố cấu hình
 
 | Yêu cầu                   | Người                                               | Công việc trước khi mở Test                                                                                                                    |
 | ------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1 — Thẻ điểm             | Người 2 phân bin/WoE; Người 1 làm Logistic/thẻ điểm | Phân nhóm ≥ 8 biến, gồm biến tự tạo; bin/WoE học trên Train; giải thích tính đơn điệu/ngoại lệ; Logistic WoE tự cài đặt; bảng điểm thành phần. |
-| R2 — Chất lượng PD        | Người 2 chủ trì; Người 1 hỗ trợ đánh giá            | Script sắp xếp PD, smoothing 101 mẫu, hồi quy, scatter plot, reliability diagram và Brier; kiểm tra luồng trên Val.                            |
-| R3 — Chi phí              | Người 1                                             | Chọn ngưỡng Val tối thiểu hóa `5 * FN + FP`; chuẩn bị so sánh với `1/6` và đường chiến lược.                                                   |
-| R4 — Giải thích/công bằng | Cả hai người theo mục 3.2                           | Huấn luyện trước các biến thể có/không `SEX`, `MARRIAGE`, `AGE`; chuẩn bị giải thích từ điểm thành phần và MLP; bảng theo giới tính.           |
+| R1 — Thẻ điểm             | Người 4 phân bin/WoE; Người 1 cung cấp Logistic/điểm | Phân nhóm ≥ 8 biến, gồm biến tự tạo; bin/WoE học trên Train; giải thích tính đơn điệu/ngoại lệ; Logistic WoE tự cài đặt; bảng điểm thành phần. |
+| R2 — Chất lượng PD        | Người 3 chủ trì; Người 2 hỗ trợ đánh giá             | Script sắp xếp PD, smoothing 101 mẫu, hồi quy, scatter plot, reliability diagram và Brier; kiểm tra luồng trên Val.                            |
+| R3 — Chi phí              | Người 2; Người 1 bàn giao PD Logistic                | Chọn ngưỡng Val tối thiểu hóa `5 * FN + FP`; chuẩn bị so sánh với `1/6` và đường chiến lược.                                                   |
+| R4 — Giải thích/công bằng | Người 2 điều phối; Người 3 và 4 chuẩn bị giải thích; Người 1 cung cấp Logistic | Huấn luyện trước các biến thể có/không `SEX`, `MARRIAGE`, `AGE`; chuẩn bị giải thích từ điểm thành phần và MLP; bảng theo giới tính. |
 
 **R1 — Quy đổi điểm:**
 
@@ -303,7 +305,7 @@ Tổng điểm thành phần phải khớp điểm từ mô hình. Kiểm tra c�
 
 ### 5.7. Bước 7 — Chốt mô hình và đánh giá Test
 
-**Phụ trách:** Người 1 điều phối; cả hai kiểm tra trước khi chạy.
+**Phụ trách:** Người 2 điều phối; Người 1, 3 và 4 khóa cấu hình nhánh mình; cả bốn kiểm tra danh sách trước khi chạy.
 
 **Phụ thuộc:** hoàn thành thực nghiệm Val, tính đúng thuật toán và các script R1–R4.
 
@@ -323,7 +325,7 @@ PLA không trực tiếp cung cấp PD: dùng điểm quyết định cho chỉ 
 
 ### 5.8. Bước 8 — Hoàn thiện báo cáo, tái lập và bảo vệ
 
-**Phụ trách:** mỗi người hoàn thiện phần mình; Người 1 ghép và kiểm tra hồ sơ.
+**Phụ trách:** mỗi người hoàn thiện phần mình; Người 2 ghép và kiểm tra hồ sơ.
 
 **Viết báo cáo song song với thực nghiệm**, theo khung trang 22–23 PDF; không đợi đến bước này mới bắt đầu viết.
 
@@ -356,11 +358,11 @@ Kết luận phải trả lời bằng số liệu của nhóm:
 
 | Thời gian     | Kết quả phải đạt                                                                         | Người điều phối                                                                                |
 | ------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Tuần 1        | Đăng ký nhóm trước `T0 + 1 tuần`; chốt giao diện; dữ liệu và split chung                 | Người 1 chuẩn bị; Người 2 kiểm tra và cùng xác nhận                                            |
-| Tuần 2        | EDA; Logistic/PLA ban đầu; MLP và đặc trưng phát triển song song                         | Người 1: EDA, Logistic/PLA; Người 2: MLP và đặc trưng                                          |
-| Tuần 3        | Nộp tiến độ trước `T0 + 3 tuần`; tích hợp phiên bản đầu; hoàn thành kiểm tra thuật toán  | Người 1 tích hợp và viết tiến độ; hai người kiểm tra chéo                                      |
-| Tuần 4        | Ma trận thực nghiệm Train/Val; tính tay; WoE/thẻ điểm; chuẩn bị R2–R4                    | Người 1: tuyến tính, thẻ điểm, R3 và tổng hợp; Người 2: MLP, đặc trưng, WoE và R2; cùng làm R4 |
-| Tuần 5        | Hoàn thành so sánh; khóa cấu hình; đánh giá Test; viết kết luận                          | Cả hai người; Người 1 điều phối                                                                |
+| Tuần 1        | Đăng ký nhóm trước `T0 + 1 tuần`; chốt giao diện; dữ liệu và split chung                 | Người 1 chuẩn bị; Người 2–4 kiểm tra và cùng xác nhận                                           |
+| Tuần 2        | EDA; Logistic/PLA ban đầu; MLP và đặc trưng phát triển song song                         | Người 1: EDA/Logistic; Người 2: PLA/đánh giá; Người 3: MLP; Người 4: đặc trưng                 |
+| Tuần 3        | Nộp tiến độ trước `T0 + 3 tuần`; tích hợp phiên bản đầu; hoàn thành kiểm tra thuật toán  | Người 2 tích hợp và viết tiến độ; cả bốn kiểm tra chéo                                         |
+| Tuần 4        | Ma trận thực nghiệm Train/Val; tính tay; WoE/thẻ điểm; chuẩn bị R2–R4                    | Người 1: Logistic; Người 2: đánh giá/R3; Người 3: MLP/R2; Người 4: đặc trưng/R1; cùng làm R4  |
+| Tuần 5        | Hoàn thành so sánh; khóa cấu hình; đánh giá Test; viết kết luận                          | Cả bốn người; Người 2 điều phối                                                               |
 | Tuần 6        | Kiểm tra tái lập trên môi trường mới; hoàn thiện hồ sơ trước `T0 + 6 tuần`; luyện bảo vệ | Cả nhóm                                                                                        |
 | Theo lịch thi | Trình bày và vấn đáp; mọi thành viên có mặt                                              | Cả nhóm                                                                                        |
 
@@ -371,10 +373,12 @@ Quy ước chung
     ↓
 Dữ liệu và split chung
     ↓
-Hai nhánh công việc:
-    Người 1 (A + B): bộ đánh giá, EDA → Logistic và PLA/Pocket
-    Người 2 (C + D): MLP; đặc trưng, PCA/LDA, WoE theo ưu tiên
-    Người 2 bàn giao đặc trưng/WoE và MLP cho Người 1
+Bốn nhánh công việc sau khi có dữ liệu/split:
+    Người 1: EDA → Logistic/GD
+    Người 2: PLA/Pocket và đánh giá
+    Người 3: MLP → đầu ra PD
+    Người 4: đặc trưng → PCA/LDA/WoE/thẻ điểm
+    Người 3 và Người 4 bàn giao đầu ra cho Người 2 tổng hợp; Người 1 giữ giao diện dữ liệu/Logistic
     ↓
 Tích hợp → Thực nghiệm Train/Val
     ↔ Tính tay và chuẩn bị R1–R4
@@ -390,12 +394,12 @@ Kiểm tra tái lập → Hồ sơ cuối → Bảo vệ
 
 | Ưu tiên                   | Phụ trách dự kiến                                              | Công việc tiếp theo                                                                                        | Đầu ra cần bàn giao                                                                                           |
 | ------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| 1                         | Cả hai người, Người 1 tổng hợp                                 | Xác nhận tên Người 1/Người 2, Nguyễn Đình Lộc thuộc người nào, ngày T0 và hạn nộp; hai người kiểm tra chéo | Bảng trách nhiệm và lịch có ngày cụ thể                                                                       |
-| 1                         | Người 1                                                        | Tiếp tục B4 PLA/Pocket; kiểm tra chéo kết quả Logistic B3 đã có                                            | Mã PLA/Pocket, kiểm chứng thuật toán, dự đoán/chỉ số Val và so sánh Logistic; cấu hình đúng hợp đồng mục 10.5 |
-| 2                         | Người 1 phối hợp với người phụ trách giao diện Nguyễn Đình Lộc | Logistic đã tích hợp; bổ sung PLA khi có và kiểm tra báo cáo trên máy khác                                 | Bảng kết quả Val tái tạo được, không chỉ là màn hình chờ mô hình                                              |
-| 2                         | Người 1 chủ trì; Người 2 bổ sung tiến độ MLP/đặc trưng         | Viết báo cáo tiến độ 2–3 trang                                                                             | EDA, split, kết quả GD/Perceptron ban đầu, việc còn lại; nộp trước T0 + 3 tuần sau khi xác định T0            |
-| Nhánh Người 2 — ưu tiên 1 | Người 2                                                        | Cài MLP, gradient check trên 2 kiến trúc; chạy bản đầu trên Train/Val                                      | Mã, bảng sai số gradient, cấu hình, dự đoán và learning curve                                                 |
-| Nhánh Người 2 — ưu tiên 2 | Người 2                                                        | Fisher/IV, công thức ≥5 đặc trưng mới, PCA/LDA và thiết kế WoE                                             | Phép biến đổi fit trên Train, tên/thứ tự cột, kết quả đối chiếu và diễn giải                                  |
+| 1                         | Cả bốn người; Người 2 tổng hợp                                 | Xác nhận tên bốn thành viên, Nguyễn Đình Lộc thuộc vị trí nào, ngày T0 và hạn nộp; kiểm tra chéo phân công | Bảng trách nhiệm và lịch có ngày cụ thể                                                                       |
+| 1                         | Người 2                                                        | Tiếp tục B4 PLA/Pocket; kiểm tra chéo kết quả Logistic B3 đã có                                            | Mã PLA/Pocket, kiểm chứng thuật toán, dự đoán/chỉ số Val và so sánh Logistic; cấu hình đúng hợp đồng mục 10.5 |
+| 2                         | Người 1 phối hợp với Nguyễn Đình Lộc                            | Logistic đã tích hợp; kiểm tra báo cáo trên máy khác và kết nối giao diện                                  | Bảng kết quả Val tái tạo được, không chỉ là màn hình chờ mô hình                                              |
+| 2                         | Người 2 chủ trì; Người 1, 3, 4 bổ sung đầu ra nhánh             | Viết báo cáo tiến độ 2–3 trang                                                                             | EDA, split, kết quả GD/Perceptron ban đầu, việc còn lại; nộp trước T0 + 3 tuần sau khi xác định T0            |
+| Nhánh Người 3 — ưu tiên 1 | Người 3                                                        | Cài MLP, gradient check trên 2 kiến trúc; chạy bản đầu trên Train/Val                                      | Mã, bảng sai số gradient, cấu hình, dự đoán và learning curve                                                 |
+| Nhánh Người 4 — ưu tiên 1 | Người 4                                                        | Fisher/IV, công thức ≥5 đặc trưng mới, PCA/LDA và thiết kế WoE                                             | Phép biến đổi fit trên Train, tên/thứ tự cột, kết quả đối chiếu và diễn giải                                  |
 | Theo lịch giao diện       | Nguyễn Đình Lộc; người còn lại kiểm tra chéo                   | Kiểm tra trực quan, xuất báo cáo và chạy thử máy khác                                                      | Biên bản lỗi/khắc phục, đối chiếu CSV/Excel/PNG; ghi rõ giới hạn baseline                                     |
 
 Mục tiêu gần nhất là đủ điều kiện báo cáo tiến độ. Sau đó mở rộng đầy đủ thực nghiệm B3–B6, tính tay và R1–R4 theo mục 5. Ưu tiên phần bắt buộc; chỉ mở rộng giao diện hoặc thuật toán khuyến khích khi không ảnh hưởng việc bàn giao mô hình. Chưa mở Test để phát triển/chọn cấu hình.
@@ -572,7 +576,7 @@ Giữ nguyên giao diện mô hình và tên trường đã công bố trong REA
 | Dự đoán PLA/Pocket     | Cột theo thứ tự `ID,y,decision,predicted,threshold`; điểm hữu hạn, ngưỡng mặc định 0; log-loss/Brier để trống và hiện “Không áp dụng”                                                           |
 | Quy tắc quyết định     | `predicted = (score >= threshold)` trả 0/1; threshold là số hữu hạn. Cho phép ngưỡng lớn hơn 1 cho phương án không gắn cờ của bộ chọn ngưỡng xác suất                                           |
 | Đường học              | CSV riêng: `experiment_id,epoch,train_loss,val_loss`; khi không có log thì hiện “Chưa có đường học”, không tạo dữ liệu giả                                                                      |
-| Đặc trưng của Người 2  | Bàn giao phép biến đổi đã fit trên Train, danh sách/thứ tự tên cột, ID hàng và mã bộ đặc trưng; cùng phép biến đổi dùng cho Val                                                                 |
+| Đặc trưng của Người 4  | Bàn giao phép biến đổi đã fit trên Train, danh sách/thứ tự tên cột, ID hàng và mã bộ đặc trưng; cùng phép biến đổi dùng cho Val                                                                 |
 
 Mỗi thí nghiệm mới lưu tại `results/experiments/<experiment_id>/` gồm `metadata.json`, `metrics.csv`, `predictions.csv`, và `learning_curve.csv` nếu có. Bộ đọc đã hỗ trợ quy ước này nhưng chưa có thư mục/đầu ra mô hình mới để tích hợp thực tế. Baseline hiện tại vẫn đọc từ các đường dẫn ở mục 10.4. Bộ đọc chỉ chấp nhận kết quả Val với seed chính 2033; seed phụ được ghi riêng trong metadata.
 
