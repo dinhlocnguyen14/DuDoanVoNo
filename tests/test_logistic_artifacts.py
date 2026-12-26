@@ -12,11 +12,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-<<<<<<< HEAD:tests/test_b3_artifacts.py
-from src.b3_logistic_gd import load_inputs
-=======
 from src.logistic_experiments import load_inputs
->>>>>>> fafbc1302d3f90883b927cbd9cd8b98932846e1c:tests/test_logistic_artifacts.py
 from src.dashboard import load_experiments
 from src.data_prep import FEATURE_COLUMNS, NUMERIC_COLUMNS
 from src.optim_linear import sigmoid
