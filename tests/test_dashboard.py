@@ -1,3 +1,6 @@
+# Công dụng: Kiểm thử dữ liệu và thao tác giao diện.
+# Hoạt động: Dùng kết quả đã lưu và AppTest để kiểm tra điều hướng, ngưỡng và xuất báo cáo.
+
 """Dashboard integration checks using actual generated Val artifacts."""
 
 from io import BytesIO
@@ -99,7 +102,7 @@ class DashboardContracts(unittest.TestCase):
             self.assertFalse(app.exception)
             self.assertTrue(app.warning)
 
-    @unittest.skipUnless((ROOT / "results/b3_run_metadata.json").exists(), "Run run_b3.py first")
+    @unittest.skipUnless((ROOT / "results/b3_run_metadata.json").exists(), "Run run_logistic.py first")
     def test_b3_model_and_large_comparison_do_not_generate_downloads_on_render(self):
         chosen = next(key for key in self.experiments if key.startswith("B3_woe_momentum_lr1_"))
         app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=30).run()

@@ -1,5 +1,9 @@
 # Roadmap & Kế Hoạch Thực Hiện Báo Cáo Chuyên Đề: Đề 2 – Dự Báo Vỡ Nợ & Chấm Điểm Tín Dụng
 
+> **Cập nhật Người 1 ngày 16/12/2026:** xem [bàn giao và trạng thái nghiệm thu](docs/CREDIT_RISK_WORKFLOW.md).
+> Các checklist lịch sử dưới đây chưa tính tích hợp B4, B6.5 tuyến tính, R1/R3/R4 và B7.1 mới.
+> Kết quả phát triển nằm trên Val; không đánh dấu các yêu cầu Test/báo cáo cuối chỉ dựa vào việc đã có mã.
+
 > **Học phần:** Học máy nâng cao (`004295` – 3 tín chỉ) | **Tỷ trọng:** 70% điểm học phần  
 > **Đề tài:** Đề 2 – Dự báo vỡ nợ và chấm điểm tín dụng khách hàng thẻ (Fintech)  
 > **Quy ước chung:** Mọi phép ngẫu nhiên dùng `SEED = 2026 + G` (với `G` là mã nhóm).

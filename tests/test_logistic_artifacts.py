@@ -1,3 +1,6 @@
+# Công dụng: Kiểm thử đầu ra thực nghiệm Logistic đã lưu.
+# Hoạt động: Đọc trọng số, dự đoán và bảng B3 để kiểm tra ID, chỉ số và đối chứng.
+
 """Read-back validation of real B3 outputs, identities and saved model parameters."""
 
 import json
@@ -9,7 +12,11 @@ import joblib
 import numpy as np
 import pandas as pd
 
+<<<<<<< HEAD:tests/test_b3_artifacts.py
 from src.b3_logistic_gd import load_inputs
+=======
+from src.logistic_experiments import load_inputs
+>>>>>>> fafbc1302d3f90883b927cbd9cd8b98932846e1c:tests/test_logistic_artifacts.py
 from src.dashboard import load_experiments
 from src.data_prep import FEATURE_COLUMNS, NUMERIC_COLUMNS
 from src.optim_linear import sigmoid
@@ -17,7 +24,7 @@ from src.optim_linear import sigmoid
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@unittest.skipUnless((ROOT / "results/b3_run_metadata.json").exists(), "Run run_b3.py first")
+@unittest.skipUnless((ROOT / "results/b3_run_metadata.json").exists(), "Run run_logistic.py first")
 class B3Artifacts(unittest.TestCase):
     def test_all_experiments_load_and_saved_weights_reproduce_predictions(self):
         original = pd.read_csv
