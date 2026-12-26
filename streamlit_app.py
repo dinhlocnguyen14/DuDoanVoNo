@@ -844,7 +844,7 @@ def mlp_b5_b65():
         """
         <div class="exec-card teal-accent">
           <div class="exec-card-title">Tổng hợp thực nghiệm Role C + D (Khối B5, B6.5 &amp; R2)</div>
-          <p class="exec-card-body">Hiển thị trực tiếp kết quả sinh ra từ <code>run_b5.py --seed 2033</code> và <code>src/pd_analysis.py</code> trên tập Val đã khóa.</p>
+          <p class="exec-card-body">Hiển thị trực tiếp kết quả sinh ra từ <code>run_mlp.py --seed 2033</code> và <code>src/pd_analysis.py</code> trên tập Val đã khóa.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -857,7 +857,7 @@ def mlp_b5_b65():
     with t_grad:
         grad_df = table_file("b5_gradient_check.csv", required=False)
         if grad_df is None:
-            st.info("Chưa có results/tables/b5_gradient_check.csv. Chạy `python run_b5.py --seed 2033` để sinh dữ liệu.")
+            st.info("Chưa có results/tables/b5_gradient_check.csv. Chạy `python run_mlp.py --seed 2033` để sinh dữ liệu.")
         else:
             max_err = float(grad_df["rel_error"].max())
             all_pass = bool(grad_df["passed"].all())
@@ -870,7 +870,7 @@ def mlp_b5_b65():
     with t_matrix:
         mat_df = table_file("b5_val_experiments.csv", required=False)
         if mat_df is None:
-            st.info("Chưa có results/tables/b5_val_experiments.csv. Chạy `python run_b5.py --seed 2033` để sinh dữ liệu.")
+            st.info("Chưa có results/tables/b5_val_experiments.csv. Chạy `python run_mlp.py --seed 2033` để sinh dữ liệu.")
         else:
             best_row = mat_df.loc[mat_df["roc_auc"].idxmax()]
             c1, c2, c3 = st.columns(3)
@@ -908,7 +908,7 @@ def mlp_b5_b65():
     with t_b65:
         b65_df = table_file("b65_mlp_feature_sets.csv", required=False)
         if b65_df is None:
-            st.info("Chưa có results/tables/b65_mlp_feature_sets.csv. Chạy `python run_b5.py --seed 2033` để sinh dữ liệu.")
+            st.info("Chưa có results/tables/b65_mlp_feature_sets.csv. Chạy `python run_mlp.py --seed 2033` để sinh dữ liệu.")
         else:
             err_plus = b65_df["auc_ci_high"] - b65_df["roc_auc"]
             err_minus = b65_df["roc_auc"] - b65_df["auc_ci_low"]

@@ -7,29 +7,43 @@ Mã nhóm `G = 7`, hạt giống `SEED = 2026 + 7 = 2033`. Dữ liệu chia phâ
 ```text
 HMNC_BCCD_N07_De2/
 ├── README.md
-├── requirements.txt
-├── config.json              group = 7, seed = 2033, tỷ lệ chia 60/20/20
-├── run_all.py               tải dữ liệu, làm sạch, chia tập, EDA, baseline, B3 (--include-b3)
-├── run_b3.py                chạy riêng B3 (Logistic GD/SGD/mini-batch/Momentum)
-├── run_b5.py                chạy B5 (MLP) và B6.5 (so sánh 4 bộ đặc trưng)
-├── data/                    để trống khi nộp
-│   └── download_data.py     tải dữ liệu, in kích thước và mã băm SHA-256
+├── requirements.txt            thư viện cốt lõi (khóa phiên bản tại requirements-lock.txt)
+├── requirements-ui.txt         thư viện giao diện Streamlit (tùy chọn)
+├── config.json                 group = 7, seed = 2033, tỷ lệ chia 60/20/20
+├── run_all.py                  tải dữ liệu, làm sạch, chia tập, EDA, baseline (--full-experiments chạy trọn bộ)
+├── run_logistic.py             chạy riêng B3 (Logistic GD/SGD/mini-batch/Momentum)
+├── run_perceptron.py           chạy riêng B4 (PLA/Pocket, kiểm tra khả tách LP, 5 seed)
+├── run_mlp.py                  chạy riêng B5 (MLP) và B6.5 (so sánh 4 bộ đặc trưng)
+├── run_credit_risk.py          chạy B6.5 tuyến tính, B7.1, R1–R4, B9 và khóa mô hình trên Val
+├── run_final_evaluation.py     đánh giá đúng 1 lần trên Test (--confirm-frozen)
+├── streamlit_app.py            giao diện trực quan hóa thực nghiệm và thử ngưỡng chi phí
+├── data/                       để trống khi nộp
+│   └── download_data.py        tải dữ liệu, in kích thước và mã băm SHA-256
 ├── src/
-│   ├── data_prep.py         đọc, làm sạch, chia dữ liệu (SEED = 2033)
-│   ├── eda.py               EDA trên Train
-│   ├── features.py          đặc trưng mới, Fisher/IV, PCA, LDA, chọn đặc trưng
-│   ├── woe.py               WoE/IV, phân nhóm cho thẻ điểm
-│   ├── optim_linear.py      Logistic + L2: GD, SGD, mini-batch, momentum
-│   ├── mlp.py               forward, backward, grad_check, train
-│   ├── pd_analysis.py       Sorting Smoothing (R2), giải thích và công bằng (R4)
-│   ├── evaluate.py          chỉ số, bootstrap, vẽ hình
-│   ├── hand_calc.py         in kết quả đối chiếu cho Phụ lục A
-│   ├── b3_experiments.py    kịch bản thí nghiệm B3
-│   └── b5_experiments.py    kịch bản thí nghiệm B5, B6.5
-├── docs/figures_ch2..ch6/   hình tổng hợp Chương 2–6
+│   ├── data_prep.py            đọc, làm sạch, chia dữ liệu (SEED = 2033)
+│   ├── eda.py                  EDA trên Train
+│   ├── features.py             đặc trưng mới, Fisher/IV, PCA, LDA, chọn đặc trưng
+│   ├── linear_features.py      B6.5 tuyến tính và đường cong học Logistic
+│   ├── woe.py                  WoE/IV cho B3, phân nhóm cho thẻ điểm
+│   ├── scorecard.py            thẻ điểm tín dụng R1 (ghép bin đơn điệu, bảng điểm)
+│   ├── optim_linear.py         Logistic + L2: GD, SGD, mini-batch, momentum
+│   ├── perceptron.py           PLA, Pocket, kiểm tra khả tách tuyến tính
+│   ├── mlp.py                  forward, backward, grad_check, train
+│   ├── pd_analysis.py          Sorting Smoothing (R2), giải thích và công bằng (R4)
+│   ├── evaluate.py             chỉ số, bootstrap, ngưỡng chi phí, vẽ hình
+│   ├── hand_calc.py            in kết quả đối chiếu tính tay cho Phụ lục A (B7)
+│   ├── logistic_experiments.py kịch bản thí nghiệm B3
+│   ├── perceptron_experiments.py kịch bản thí nghiệm B4
+│   ├── mlp_experiments.py      kịch bản thí nghiệm B5, B6.5
+│   ├── credit_risk_experiments.py kịch bản tích hợp R1–R4, B6.5, B7.1, B9
+│   ├── final_evaluation.py     đánh giá cuối trên tập Test đã khóa
+│   ├── dashboard.py            nạp và kiểm tra dữ liệu thực nghiệm cho giao diện
+│   └── progress_report.py      tổng hợp báo cáo kỹ thuật
+├── tests/                      bộ kiểm thử tự động (unittest)
+├── docs/figures_ch2..ch6/      hình tổng hợp Chương 2–6
 └── results/
-    ├── figures/             hình (xem bảng ánh xạ mục 5)
-    └── tables/              bảng (xem bảng ánh xạ mục 5)
+    ├── figures/                hình (xem bảng ánh xạ mục 5)
+    └── tables/                 bảng (xem bảng ánh xạ mục 5)
 ```
 
 ## 2. Môi trường và cài đặt
@@ -41,6 +55,7 @@ HMNC_BCCD_N07_De2/
 python -m venv .venv
 .venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
+pip install -r requirements-ui.txt   # tùy chọn: nếu chạy giao diện streamlit_app.py
 ```
 
 ## 3. Dữ liệu
@@ -62,24 +77,38 @@ Cách đặt tệp:
 
 ## 4. Chạy lại toàn bộ
 
+Chạy tích hợp toàn bộ quy trình phát triển trên Train/Val bằng một lệnh:
+
 ```bash
-python run_all.py --seed 2033 --include-b3   # dữ liệu, chia tập, EDA, baseline, B3
-python run_b5.py --seed 2033                 # B5 (MLP), B6.5
+python run_all.py --seed 2033 --full-experiments
+```
+
+Hoặc chạy từng khối riêng lẻ:
+
+```bash
+python run_all.py --seed 2033 --include-b3   # dữ liệu, chia tập, EDA, baseline, B3 (hoặc python run_logistic.py --seed 2033)
+python run_mlp.py --seed 2033                # B5 (MLP), B6.5
+python run_perceptron.py --seed 2033         # B4 (PLA/Pocket)
+python run_credit_risk.py --seed 2033        # B6.5 tuyến tính, B7.1, R1–R4, B9 trên Val
 python -m src.features                       # B6.1–B6.4: Fisher/IV, PCA, LDA, chọn đặc trưng
 python -m src.woe                            # bảng WoE/IV
 python -m src.pd_analysis                    # R2, R4
 python -m src.hand_calc                      # số liệu đối chiếu Phụ lục A
+python -m unittest discover -s tests -v      # chạy toàn bộ kiểm thử
+streamlit run streamlit_app.py               # mở giao diện trực quan hóa (tùy chọn)
 ```
 
 Thời gian chạy ước tính trên máy của nhóm (Intel 6 nhân/12 luồng, không tính thời gian tải dữ liệu):
 
 | Lệnh | Thời gian |
 |---|---:|
-| `run_all.py --seed 2033` (không B3) | ~4 giây |
-| Khối B3 (`--include-b3`) | ~112 giây |
-| `run_b5.py --seed 2033` | ~30 giây |
+| `run_all.py --seed 2033` (dữ liệu, EDA, baseline) | ~4 giây |
+| `run_logistic.py --seed 2033` (Khối B3) | ~112 giây |
+| `run_mlp.py --seed 2033` (Khối B5, B6.5) | ~20–30 giây |
+| `run_perceptron.py --seed 2033` (Khối B4) | ~318 giây |
+| `run_credit_risk.py --seed 2033` (R1–R4, B6.5 tuyến tính, B7.1, B9) | ~88 giây |
 | `src.features`, `src.woe`, `src.pd_analysis`, `src.hand_calc` | ~20 giây |
-| **Tổng** | **~3 phút** |
+| **Tổng (`run_all.py --seed 2033 --full-experiments`)** | **~9 phút** |
 
 ## 5. Bảng ánh xạ tệp kết quả với hình, bảng trong báo cáo
 
