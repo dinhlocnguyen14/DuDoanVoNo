@@ -1,3 +1,6 @@
+# Công dụng: Tạo, xếp hạng, giảm chiều và chọn đặc trưng.
+# Hoạt động: Tính biến nghiệp vụ/Fisher/IV, PCA/LDA và chọn biến theo IV, SFS hoặc L1.
+
 import time
 
 import numpy as np

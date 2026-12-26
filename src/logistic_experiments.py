@@ -1,3 +1,6 @@
+# Công dụng: Điều phối thí nghiệm tối ưu hồi quy Logistic.
+# Hoạt động: Chạy GD/SGD/mini-batch/Momentum, đối chiếu thư viện và xuất kết quả B3.
+
 """Reproducible B3 experiments on the locked Train/Val split; never reads Test."""
 
 import argparse
@@ -139,7 +142,7 @@ def make_figures(output, records, histories):
     fig.savefig(output / "figures/b3_optimizer_curves.png", dpi=150)
 
 
-def run_b3(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results",
+def run_logistic(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results",
            seed=2033, epochs=300, sgd_epochs=8, mini_batch_epochs=40, l2=0.001):
     if l2 <= 0 or not np.isfinite(l2):
         raise ValueError("The B3 comparison requires positive finite L2; a separate no-L2 control is included.")
@@ -184,7 +187,7 @@ def run_b3(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results"
     environment = {"python": platform.python_version(), "packages": {
         name: importlib.metadata.version(name) for name in ["numpy", "pandas", "scikit-learn", "threadpoolctl"]},
         "blas_threads": 1}
-    source_files = ["run_b3.py", "run_all.py", "src/optim_linear.py", "src/woe.py", "src/b3_experiments.py",
+    source_files = ["run_logistic.py", "run_all.py", "src/optim_linear.py", "src/woe.py", "src/logistic_experiments.py",
                     "src/evaluate.py", "src/data_prep.py"]
     provenance = {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in source_files}
     common = {**lock, "environment": environment, "code_sha256": provenance,
@@ -305,7 +308,7 @@ def run_b3(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results"
     trace_path = output / "tables/artifact_trace.csv"
     if trace_path.exists():
         trace = pd.read_csv(trace_path)
-        trace = trace[~trace.producer.eq("src/b3_experiments.py:run_b3")]
+        trace = trace[~trace.producer.eq("src/logistic_experiments.py:run_logistic")]
         artifacts = [f"tables/{name}" for name in ["b3_experiments.csv", "b3_gradient_checks.csv", "b3_sklearn_comparison.csv",
                      "b3_curvature.csv", "b3_momentum_updates.csv", "b3_woe_bins.csv"]]
         artifacts += ["figures/b3_learning_rates.png", "figures/b3_optimizer_curves.png", "b3_run_metadata.json",
@@ -314,7 +317,7 @@ def run_b3(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "results"
                       ["metadata.json", "metrics.csv", "predictions.csv", "learning_curve.csv", "parameters.npz"]]
         artifacts += [f"experiments/{r['reference_experiment_id']}/{name}" for r in reference_rows for name in
                       ["metadata.json", "metrics.csv", "predictions.csv", "parameters.npz"]]
-        extra = pd.DataFrame([{"artifact": a, "requirement": "B3", "split": "train/val", "producer": "src/b3_experiments.py:run_b3",
+        extra = pd.DataFrame([{"artifact": a, "requirement": "B3", "split": "train/val", "producer": "src/logistic_experiments.py:run_logistic",
                                "seed": seed, "source_sha256": lock["source_sha256"], "config": "b3_run_metadata.json"} for a in artifacts])
         pd.concat([trace, extra], ignore_index=True).to_csv(trace_path, index=False)
     print(json.dumps({k: result[k] for k in ["numpy_experiments", "gradient_checks_passed", "reference_comparisons_passed",
@@ -334,7 +337,7 @@ def main(argv=None):
     parser.add_argument("--mini-batch-epochs", type=int, default=40)
     parser.add_argument("--l2", type=float, default=0.001)
     args = parser.parse_args(argv)
-    run_b3(**vars(args))
+    run_logistic(**vars(args))
 
 
 if __name__ == "__main__":

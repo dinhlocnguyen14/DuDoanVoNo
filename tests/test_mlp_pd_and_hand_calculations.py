@@ -1,4 +1,7 @@
-"""Unit tests for B5+B6.5 runner (src/b5_experiments.py), R2/R4 (src/pd_analysis.py), and B7 (src/hand_calc.py)."""
+# Công dụng: Kiểm thử MLP, phân tích PD và tính tay.
+# Hoạt động: Đối chiếu smoothing/gradient, bộ sáu mẫu, PCA/LDA và bảng/hình MLP.
+
+"""Unit tests for B5+B6.5 runner (src/mlp_experiments.py), R2/R4 (src/pd_analysis.py), and B7 (src/hand_calc.py)."""
 
 from pathlib import Path
 import tempfile
@@ -177,7 +180,7 @@ class TestB5AndB65Artifacts(unittest.TestCase):
         val_csv = tables_dir / "b5_val_experiments.csv"
         b65_csv = tables_dir / "b65_mlp_feature_sets.csv"
         if not val_csv.exists():
-            self.skipTest("Run run_b5.py first")
+            self.skipTest("Run run_mlp.py first")
 
         gc_df = pd.read_csv(gc_csv)
         self.assertTrue((gc_df["rel_error"] <= 1e-6).all())

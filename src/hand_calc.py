@@ -1,4 +1,7 @@
-"""Kiểm chứng tính tay khối B7 (B7.2 MLP 2-2-1 và B7.3 PCA/LDA 6x2).
+# Công dụng: Đối chiếu tính tay Logistic, PLA, MLP, PCA và LDA.
+# Hoạt động: Chọn sáu mẫu theo seed, tính từng bước và kiểm tra với thuật toán đã cài.
+
+"""Kiểm chứng tính tay B7.1 GD/PLA, B7.2 MLP và B7.3 PCA/LDA 6x2.
 
 Tái sử dụng trực tiếp các hàm và lớp chuẩn của dự án:
 - `fisher_score`, `NumpyPCA`, `NumpyLDA` từ `src.features`
@@ -16,6 +19,42 @@ import numpy as np
 from src.data_prep import FEATURE_COLUMNS, TARGET, load_split
 from src.features import NumpyLDA, NumpyPCA, fisher_score
 from src.mlp import sigmoid
+
+
+def verify_b7_1_linear(X_6x2, y_6):
+    """One unregularized GD step (eta=.1) and one fixed PLA pass (eta=1)."""
+    from src.optim_linear import LogisticRegression, loss_gradient
+    from src.perceptron import Perceptron
+
+    X = np.asarray(X_6x2, dtype=np.float64)
+    y = np.asarray(y_6, dtype=np.float64)
+    if X.shape != (6, 2) or y.shape != (6,) or not np.isin(y, [0, 1]).all() or not np.isfinite(X).all():
+        raise ValueError("B7.1 requires finite 6x2 inputs and six 0/1 labels.")
+    augmented = np.column_stack([X, np.ones(6)])
+    gradient = augmented.T @ (np.full(6, .5) - y) / 6
+    updated = -.1 * gradient
+    after = sigmoid(augmented @ updated)
+    loss_after = float(np.mean(np.logaddexp(0, augmented @ updated) - y * (augmented @ updated)))
+    model = LogisticRegression(optimizer="gd", learning_rate=.1, l2=0, max_epochs=1).fit(X, y)
+    np.testing.assert_allclose(np.r_[model.coef_, model.intercept_], updated, atol=1e-14)
+    loss, gw, gb = loss_gradient(X, y, np.zeros(2), 0., 0.)
+    np.testing.assert_allclose(np.r_[gw, gb], gradient, atol=1e-14)
+    weights, steps = np.zeros(3), []
+    for i, (x, label) in enumerate(zip(augmented, 2*y-1)):
+        decision = float(x @ weights)
+        update = label * decision <= 0
+        if update:
+            weights += label * x
+        steps.append(dict(step=i+1, label=int(label), decision=decision,
+                          signed_margin=float(label*decision), updated=bool(update),
+                          w1=float(weights[0]), w2=float(weights[1]), bias=float(weights[2])))
+    pla = Perceptron(max_epochs=1, shuffle=False).fit(X, 2*y-1)
+    np.testing.assert_allclose(np.r_[pla.coef_, pla.intercept_], weights, atol=1e-14)
+    return dict(gd=dict(predictions_before=[.5]*6, loss_before=float(loss),
+                        gradient=gradient.tolist(), parameters_after=updated.tolist(),
+                        predictions_after=after.tolist(), loss_after=loss_after, learning_rate=.1),
+                pla_steps=steps, pla_parameters_after=weights.tolist(),
+                verified_against_implementations=True)
 
 
 # =============================================================================
@@ -290,6 +329,14 @@ if __name__ == "__main__":
             f"{idx + 1:<4} {int(ids_6[idx]):<8} {int(y_6[idx]):<3} "
             f"{X_6x2[idx, 0]:>12.4f} {X_6x2[idx, 1]:>12.4f}"
         )
+
+    b71 = verify_b7_1_linear(X_6x2, y_6)
+    print("\n=== B7.1: LOGISTIC GD (eta=0.1, BCE không L2) VÀ PLA (eta=1) ===")
+    print(f"J trước = {b71['gd']['loss_before']:.4f}; gradient = {_fmt_vec(b71['gd']['gradient'])}")
+    print(f"[w1,w2,b] sau = {_fmt_vec(b71['gd']['parameters_after'])}; J sau = {b71['gd']['loss_after']:.4f}")
+    for step in b71["pla_steps"]:
+        print(f"Bước {step['step']}: g={step['decision']:.4f}, y*g={step['signed_margin']:.4f}, "
+              f"cập nhật={step['updated']}, w=[{step['w1']:.4f}, {step['w2']:.4f}], b={step['bias']:.4f}")
 
     # --- B7.2: MLP 2-2-1 ---
     b72 = verify_b7_2_mlp(X_6x2, y_6, eps=1e-5)

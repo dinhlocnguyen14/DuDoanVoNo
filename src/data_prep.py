@@ -1,3 +1,6 @@
+# Công dụng: Đọc, làm sạch và chia dữ liệu khách hàng.
+# Hoạt động: Kiểm tra schema, xử lý mã, chia phân tầng và tạo bộ tiền xử lý học trên Train.
+
 """Canonical schema, deterministic splits and train-only preprocessing."""
 
 from pathlib import Path
