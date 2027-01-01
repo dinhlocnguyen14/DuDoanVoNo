@@ -112,7 +112,9 @@ DEFAULT_WOE_FEATURES = [
     "PAY_RATIO_MEAN_5M",
 ]
 
-DEFAULT_CATEGORICAL_WOE = ["EDUCATION"]
+# EDUCATION la dinh danh; PAY_0 va PAY_2 chua ma -2/0 chua xac nhan y nghia thu tu toan cuc
+# nen mac dinh giu rieng tung ma (dong bo 100% voi Scorecard tai src/scorecard.py).
+DEFAULT_CATEGORICAL_WOE = ["EDUCATION", "PAY_0", "PAY_2"]
 
 
 def _check_monotonic(values):

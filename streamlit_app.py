@@ -10,16 +10,16 @@ import plotly.graph_objects as go
 import streamlit as st
 from sklearn.metrics import roc_curve
 
+import src.dashboard as _dashboard
 from src.dashboard import (
     ROOT,
     comparison_png,
     csv_bytes,
     excel_bytes,
-    load_experiments,
     read_json,
     report_tables,
 )
-from src.evaluate import binary_metrics, select_threshold_on_val, threshold_curve
+from src.evaluate import binary_metrics, select_threshold_on_val
 
 # ---------------------------------------------------------------------------
 # Page Config & Executive Light Theme CSS (Projector-ready, WCAG AA contrast)
@@ -346,26 +346,58 @@ HIGHER_IS_BETTER = {"roc_auc", "gini", "ks"}
 
 
 # ---------------------------------------------------------------------------
-# Helpers
+# Helpers & Session-Scoped Caches (fast reruns + AppTest patch compatibility)
 # ---------------------------------------------------------------------------
+def clear_ui_caches():
+    for cache_key in ("_experiments_cache", "_tables_cache", "_json_cache", "_threshold_curve_cache"):
+        st.session_state.pop(cache_key, None)
+
+
+def get_experiments():
+    if "_experiments_cache" not in st.session_state:
+        st.session_state["_experiments_cache"] = _dashboard.load_experiments()
+    return st.session_state["_experiments_cache"]
+
+
+def cached_json(path):
+    cache = st.session_state.setdefault("_json_cache", {})
+    key = str(path)
+    if key not in cache:
+        cache[key] = read_json(path)
+    return cache[key]
+
+
 def table_file(name, required=True):
+    cache = st.session_state.setdefault("_tables_cache", {})
+    if name in cache:
+        return cache[name].copy()
     path = ROOT / "results/tables" / name
     try:
-        return pd.read_csv(path)
+        frame = pd.read_csv(path)
     except (OSError, ValueError) as exc:
         if required:
             st.warning(f"Chưa đọc được {name}: {exc}")
             st.code(r".\.venv\Scripts\python.exe run_all.py --seed 2033")
         return None
+    cache[name] = frame
+    return frame.copy()
 
 
-def chart(fig, height=None):
+def get_threshold_analysis(exp_key, y_arr, pd_arr):
+    cache = st.session_state.setdefault("_threshold_curve_cache", {})
+    if exp_key not in cache:
+        best, curve = select_threshold_on_val(y_arr, pd_arr)
+        cache[exp_key] = (best, curve.sort_values("threshold").reset_index(drop=True))
+    return cache[exp_key]
+
+
+def chart(fig, *, alt, height=None):
     layout_kwargs = dict(
         template="plotly_white",
         font=dict(family="Inter, Segoe UI, Arial, sans-serif", size=13, color=NAVY),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="#FFFFFF",
-        margin=dict(l=18, r=18, t=42, b=28),
+        margin=dict(l=18, r=28, t=42, b=28),
         hoverlabel=dict(bgcolor=NAVY, font_color="#FFFFFF"),
     )
     if height is not None:
@@ -373,7 +405,7 @@ def chart(fig, height=None):
     fig.update_layout(**layout_kwargs)
     fig.update_xaxes(gridcolor="#F1F5F9", zerolinecolor="#CBD5E1")
     fig.update_yaxes(gridcolor="#F1F5F9", zerolinecolor="#CBD5E1")
-    st.plotly_chart(fig, width="stretch", config={"displaylogo": False})
+    st.plotly_chart(fig, width="stretch", config={"displaylogo": False}, alt=alt)
 
 
 def metrics_row(metrics, keys):
@@ -392,12 +424,37 @@ def exp_label(key):
         "baseline_constant_val": "Baseline · Xác suất hằng",
         "b5_mlp_best_numpy": "B5 · NumpyMLP Tốt nhất (32,)",
         "b5_mlp_sklearn_ref": "B5 · sklearn MLPClassifier (32,)",
+        "CREDIT_logistic_original": "B6.5 · Logistic (i) Biến gốc",
+        "CREDIT_logistic_engineered": "B6.5 · Logistic (ii) Gốc + 7 biến mới",
+        "CREDIT_logistic_pca": "B6.5 · Logistic (iii) PCA",
+        "CREDIT_logistic_iv": "B6.5 · Logistic (iv) Chọn lọc IV",
+        "CREDIT_scorecard": "R1 · Thẻ điểm tín dụng WoE (Scorecard)",
     }
     return friendly.get(key, key)
 
 
-# Load experiments once for sidebar live badge & model pages (never reads test.csv)
-experiments, experiment_errors = load_experiments()
+def summarize_experiment_families(experiments_map):
+    groups = []
+    keys = list(experiments_map)
+    if "baseline_constant_val" in experiments_map:
+        groups.append("Baseline")
+    b3_count = sum(k.startswith("B3_") for k in keys)
+    if b3_count:
+        groups.append(f"B3 Logistic ({b3_count})")
+    b4_count = sum(k.startswith("B4_") for k in keys)
+    if b4_count:
+        groups.append(f"B4 PLA/Pocket ({b4_count})")
+    b5_count = sum(k.startswith("b5_") for k in keys)
+    if b5_count:
+        groups.append(f"B5 MLP ({b5_count})")
+    credit_count = sum(k.startswith("CREDIT_") for k in keys)
+    if credit_count:
+        groups.append(f"B6.5 & R1 Scorecard ({credit_count})")
+    return ", ".join(groups) if groups else "chưa có thí nghiệm"
+
+
+# Load experiments once per session for sidebar live badge & model pages (never reads test.csv)
+experiments, experiment_errors = get_experiments()
 
 # ---------------------------------------------------------------------------
 # Sidebar Navigation
@@ -429,6 +486,7 @@ with st.sidebar:
     )
     st.caption("Nhóm 07 · Seed cố định 2033 · Giao diện: Nguyễn Đình Lộc")
     if st.button("Đọc lại kết quả", width="stretch"):
+        clear_ui_caches()
         st.rerun()
 
 # ---------------------------------------------------------------------------
@@ -498,9 +556,14 @@ def overview():
         )
         fig.update_traces(textposition="inside", textfont_color="#FFFFFF")
         fig.update_layout(legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1))
-        chart(fig, height=340)
+        chart(
+            fig,
+            height=340,
+            alt="Phân bổ 30.000 khách hàng theo ba tập Train, Val, Test phân tầng 60/20/20 với tỷ lệ vỡ nợ khoảng 22,12%",
+        )
 
     with right:
+        family_summary = summarize_experiment_families(experiments)
         st.subheader("Nguyên tắc & Trạng thái")
         st.markdown(
             f"""
@@ -514,24 +577,32 @@ def overview():
             </div>
             <div class="exec-card navy-accent">
               <div class="exec-card-title">{SVG_LAYERS}<span>Trạng thái Pipeline hiện tại</span></div>
-              <p class="exec-card-body">Đã nạp <strong>{len(experiments)}</strong> thí nghiệm hợp lệ trên Val (gồm Baseline, NumpyMLP B5 &amp; sklearn ref). Dữ liệu EDA và bảng kiểm chứng B5/B6.5 đã sẵn sàng.</p>
+              <p class="exec-card-body">Đã nạp <strong>{len(experiments)}</strong> thí nghiệm hợp lệ trên Val ({family_summary}). Dữ liệu EDA và các bảng kiểm chứng thực nghiệm đã sẵn sàng.</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
     st.subheader("Bảng tóm tắt bộ chia 60 / 20 / 20")
-    st.dataframe(summary, hide_index=True, width="stretch")
+    st.dataframe(
+        summary,
+        hide_index=True,
+        width="stretch",
+        alt="Bảng thống kê số mẫu và tỷ lệ vỡ nợ trên từng tập dữ liệu Train, Val và Test",
+    )
     st.caption("Thống kê Test ở bảng trên chỉ trích từ split_summary.csv để kiểm tra phân tầng; ứng dụng không đọc test.csv.")
 
     with st.expander("Nguồn dữ liệu & Dấu vết tái lập (Metadata)"):
-        meta_cols = st.columns(2)
-        for col, name in zip(meta_cols, ("source_metadata.json", "run_metadata.json")):
+        meta_files = ["source_metadata.json", "run_metadata.json"]
+        if (ROOT / "results/credit_risk_freeze.json").exists():
+            meta_files.append("credit_risk_freeze.json")
+        meta_cols = st.columns(len(meta_files))
+        for col, name in zip(meta_cols, meta_files):
             path = ROOT / "results" / name
             with col:
                 if path.exists():
                     st.markdown(f"**`results/{name}`**")
-                    st.json(read_json(path), expanded=False)
+                    st.json(cached_json(path), expanded=False)
                 else:
                     st.warning(f"Thiếu results/{name}")
 
@@ -547,6 +618,13 @@ def eda():
         "Tương quan biến số": "fig_1_4_train_correlation.png",
         "Mã phân loại": "fig_1_5_train_codes.png",
     }
+    eda_alts = {
+        "Phân bố nhãn": "Tập Train có 22,12% khách hàng vỡ nợ và 77,88% không vỡ nợ trên tổng 18.000 mẫu",
+        "Hạn mức tín dụng": "Phân bố mật độ hạn mức tín dụng theo trạng thái vỡ nợ trên tập Train, nhóm vỡ nợ tập trung ở hạn mức thấp hơn",
+        "Trạng thái thanh toán": "Tỷ lệ vỡ nợ theo mã trạng thái thanh toán PAY_0 tháng 9/2005 trên tập Train, tăng mạnh khi PAY_0 từ 2 trở lên",
+        "Tương quan biến số": "Ma trận tương quan Pearson giữa các biến số trên tập Train, nhóm dư nợ BILL_AMT1 đến BILL_AMT6 tương quan dương rất mạnh",
+        "Mã phân loại": "Tần suất các mã học vấn EDUCATION và hôn nhân MARRIAGE trên tập Train, bao gồm các mã chưa mô tả 0, 5, 6",
+    }
     # app.selectbox[0] MUST include "Tương quan biến số"
     selected = st.selectbox("Nội dung khám phá (chỉ trên tập Train · 18.000 mẫu)", list(choices))
     filename = choices[selected]
@@ -555,7 +633,7 @@ def eda():
     left, right = st.columns([1.5, 1], gap="large")
     with left:
         if path.exists():
-            st.image(str(path), width="stretch")
+            st.image(str(path), width="stretch", alt=eda_alts[selected])
             st.download_button(
                 "Tải hình EDA · PNG",
                 lambda p=path: p.read_bytes(),
@@ -587,11 +665,16 @@ def eda():
 
     st.markdown("<div style='height: 8px'></div>", unsafe_allow_html=True)
     tabs = st.tabs(["Từ điển dữ liệu", "Chất lượng dữ liệu", "Thống kê mô tả"])
-    for tab, name in zip(tabs, ["data_dictionary.csv", "train_quality.csv", "train_descriptive.csv"]):
+    eda_table_specs = [
+        ("data_dictionary.csv", "Từ điển ý nghĩa, đơn vị và quy ước mã của 25 cột dữ liệu gốc"),
+        ("train_quality.csv", "Bảng kiểm tra giá trị thiếu, giá trị âm, giá trị 0 và ngoại lai IQR trên tập Train"),
+        ("train_descriptive.csv", "Bảng thống kê mô tả trung bình, độ lệch chuẩn và các phân vị trên tập Train"),
+    ]
+    for tab, (name, table_alt) in zip(tabs, eda_table_specs):
         with tab:
             frame = table_file(name)
             if frame is not None:
-                st.dataframe(frame, hide_index=True, width="stretch")
+                st.dataframe(frame, hide_index=True, width="stretch", alt=table_alt)
                 st.download_button(
                     "Tải bảng · CSV",
                     lambda f=frame: csv_bytes(f),
@@ -627,15 +710,27 @@ def results(experiments_map):
 
     if trial:
         if score == "pd":
-            best, _ = select_threshold_on_val(p.y.to_numpy(), p.pd.to_numpy())
-            st.caption(f"Gợi ý ngưỡng chi phí thấp nhất trên Val: {best:.8g} (chỉ dùng tham khảo trong phát triển).")
-        # app.number_input[0] MUST be "Ngưỡng thử trên Val"
-        threshold = st.number_input(
-            "Ngưỡng thử trên Val",
-            value=float(threshold),
-            format="%.8f",
-            key=f"threshold_{key}",
-        )
+            best, _ = get_threshold_analysis(key, p.y.to_numpy(), p.pd.to_numpy())
+            st.caption(f"Gợi ý ngưỡng chi phí thấp nhất trên Val: {best:.6f} (chỉ dùng tham khảo trong phát triển).")
+            # app.number_input[0] MUST be "Ngưỡng thử trên Val"
+            threshold = st.number_input(
+                "Ngưỡng thử trên Val",
+                min_value=0.0,
+                max_value=max(1.0, float(threshold)),
+                value=float(threshold),
+                step=0.01,
+                format="%.6f",
+                key=f"threshold_{key}",
+            )
+        else:
+            # app.number_input[0] MUST be "Ngưỡng thử trên Val"
+            threshold = st.number_input(
+                "Ngưỡng thử trên Val",
+                value=float(threshold),
+                step=0.1,
+                format="%.6f",
+                key=f"threshold_{key}",
+            )
         st.caption("Các chỉ số bên dưới được tính lại trên toàn bộ 6.000 mẫu Val; tệp nguồn không thay đổi.")
 
     if not np.isfinite(threshold):
@@ -680,7 +775,11 @@ def results(experiments_map):
                 yaxis_title="Tỷ lệ dương tính thật (TPR)",
                 legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
             )
-            chart(fig, height=360)
+            chart(
+                fig,
+                height=360,
+                alt=f"Đường cong ROC trên tập Val của {exp_label(key)} với ROC-AUC đạt {metrics['roc_auc']:.4f}",
+            )
         with right:
             cm_fig = px.imshow(
                 [[metrics["tn"], metrics["fp"]], [metrics["fn"], metrics["tp"]]],
@@ -692,11 +791,15 @@ def results(experiments_map):
                 title="Ma trận nhầm lẫn tại ngưỡng đang chọn",
             )
             cm_fig.update_coloraxes(showscale=False)
-            chart(cm_fig, height=360)
+            chart(
+                cm_fig,
+                height=360,
+                alt=f"Ma trận nhầm lẫn tại ngưỡng {threshold:g}: TP={metrics['tp']}, FP={metrics['fp']}, FN={metrics['fn']}, TN={metrics['tn']}",
+            )
 
     with tab_cost:
         if score == "pd":
-            curve = threshold_curve(p.y.to_numpy(), p.pd.to_numpy()).sort_values("threshold")
+            _, curve = get_threshold_analysis(key, p.y.to_numpy(), p.pd.to_numpy())
             cost_fig = px.line(
                 curve,
                 x="threshold",
@@ -706,31 +809,81 @@ def results(experiments_map):
                 labels={"threshold": "Ngưỡng PD", "cost_total": "Tổng chi phí (5 × FN + FP)"},
                 title="Đường chi phí quyết định theo ngưỡng · Val",
             )
+            vline_pos = "top left" if float(threshold) > 0.75 else "top right"
             cost_fig.add_vline(
                 x=float(threshold),
                 line_dash="dash",
                 line_color=TEAL,
                 line_width=2,
                 annotation_text=f"Ngưỡng hiện tại = {threshold:g}",
-                annotation_position="top right",
+                annotation_position=vline_pos,
             )
-            chart(cost_fig, height=360)
+            chart(
+                cost_fig,
+                height=360,
+                alt=f"Đường tổng chi phí quyết định 5×FN + FP theo ngưỡng PD trên tập Val, chi phí tại ngưỡng {threshold:g} là {metrics['cost_total']:,.0f}",
+            )
         else:
-            st.info("PLA trả điểm quyết định (không phải xác suất PD); đường chi phí theo ngưỡng xác suất không áp dụng.")
+            st.info("PLA/Pocket trả điểm quyết định (không phải xác suất PD); đường chi phí theo ngưỡng xác suất không áp dụng.")
 
     with tab_curve:
         if exp.learning_curve is None:
             st.info("Thí nghiệm này không có đường học theo epoch (ví dụ: Baseline hoặc sklearn ref).")
+        elif score != "pd" and {"train_errors", "val_errors"}.issubset(exp.learning_curve.columns):
+            err_left, loss_right = st.columns(2, gap="large")
+            curve_df = exp.learning_curve.copy()
+            if "train_error_rate" in curve_df.columns:
+                curve_df["Tỷ lệ lỗi Train"] = curve_df["train_error_rate"]
+            else:
+                curve_df["Tỷ lệ lỗi Train"] = curve_df["train_errors"] / 18000.0
+            curve_df["Tỷ lệ lỗi Val"] = curve_df["val_errors"] / float(len(p))
+            with err_left:
+                err_fig = px.line(
+                    curve_df,
+                    x="epoch",
+                    y=["Tỷ lệ lỗi Train", "Tỷ lệ lỗi Val"],
+                    color_discrete_sequence=[NAVY, TEAL],
+                    labels={"value": "Tỷ lệ lỗi lề (y · g ≤ 0)", "variable": "Tập dữ liệu", "epoch": "Epoch"},
+                    title="Tỷ lệ lỗi lề (y · g ≤ 0) theo Epoch",
+                )
+                chart(
+                    err_fig,
+                    height=350,
+                    alt=f"Đường tỷ lệ lỗi lề y·g ≤ 0 trên Train và Val theo epoch của {exp_label(key)}",
+                )
+            with loss_right:
+                lc_fig = px.line(
+                    curve_df,
+                    x="epoch",
+                    y=["train_loss", "val_loss"],
+                    color_discrete_sequence=[NAVY, TEAL],
+                    labels={"value": "Perceptron Loss max(0, -y · g)", "variable": "Tập dữ liệu", "epoch": "Epoch"},
+                    title="Hàm mất mát Perceptron theo Epoch",
+                )
+                chart(
+                    lc_fig,
+                    height=350,
+                    alt=f"Đường hàm mất mát Perceptron max(0, -y·g) trên Train và Val theo epoch của {exp_label(key)}",
+                )
+            st.caption(
+                "Lưu ý B4: Tại epoch 0 (w = 0, b = 0), mọi điểm có g(x) = 0 nên Perceptron loss max(0, -y·g) = 0 "
+                "dù tỷ lệ lỗi lề (y·g ≤ 0) là 100%. Do đó PLA/Pocket kiểm tra hội tụ dựa trên số lỗi lề."
+            )
         else:
+            loss_label = "Binary Cross-Entropy Loss" if score == "pd" else "Perceptron Loss max(0, -y · g)"
             lc_fig = px.line(
                 exp.learning_curve,
                 x="epoch",
                 y=["train_loss", "val_loss"],
                 color_discrete_sequence=[NAVY, TEAL],
-                labels={"value": "Binary Cross-Entropy Loss", "variable": "Tập dữ liệu", "epoch": "Epoch"},
+                labels={"value": loss_label, "variable": "Tập dữ liệu", "epoch": "Epoch"},
                 title="Đường học Train vs Val",
             )
-            chart(lc_fig, height=360)
+            chart(
+                lc_fig,
+                height=360,
+                alt=f"Đường học {loss_label} trên Train và Val theo epoch của {exp_label(key)}",
+            )
 
     with tab_cfg:
         st.json(exp.metadata, expanded=True)
@@ -745,7 +898,12 @@ def results(experiments_map):
         display = display.loc[display.ID.astype(str) == lookup.strip()]
     st.caption(f"Hiển thị {len(display):,} dòng. Bộ lọc ID không làm thay đổi các chỉ số toàn bộ Val phía trên.")
     # app.dataframe[0] MUST be the filtered predictions dataframe
-    st.dataframe(display, hide_index=True, width="stretch")
+    st.dataframe(
+        display,
+        hide_index=True,
+        width="stretch",
+        alt=f"Bảng dự đoán trên tập Val của {exp_label(key)} với {len(display)} dòng hiển thị",
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -772,7 +930,12 @@ def comparison(experiments_map):
     st.subheader("Bảng xếp hạng mô hình (Val · Ngưỡng chính thức)")
     st.caption("Toàn bộ 6.000 mẫu Val · Cùng bộ chia SEED = 2033 đã khóa.")
     # app.dataframe[0] MUST be tables["Metrics"] with row 0 = baseline (cost_total=6635)
-    st.dataframe(frame, hide_index=True, width="stretch")
+    st.dataframe(
+        frame,
+        hide_index=True,
+        width="stretch",
+        alt=f"Bảng xếp hạng chỉ số của {len(frame)} thí nghiệm trên tập Val tại ngưỡng chính thức",
+    )
 
     metric = st.selectbox("Chọn chỉ số trực quan hóa", list(LABELS), format_func=lambda k: LABELS[k])
     chart_data = frame.dropna(subset=[metric]).copy()
@@ -792,8 +955,17 @@ def comparison(experiments_map):
             color_discrete_sequence=[TEAL if metric in HIGHER_IS_BETTER else NAVY],
             title=f"So sánh {LABELS[metric]} giữa các thí nghiệm",
         )
-        bar_fig.update_traces(textposition="outside")
-        chart(bar_fig, height=max(260, 75 * len(chart_data) + 90))
+        bar_fig.update_traces(textposition="outside", cliponaxis=False)
+        max_metric_val = float(chart_data[metric].max())
+        min_metric_val = float(chart_data[metric].min())
+        if max_metric_val > 0:
+            x_low = min(0.0, min_metric_val * 1.12)
+            bar_fig.update_xaxes(range=[x_low, max_metric_val * 1.14])
+        chart(
+            bar_fig,
+            height=max(260, 32 * len(chart_data) + 90),
+            alt=f"Biểu đồ cột ngang so sánh {LABELS[metric]} giữa {len(chart_data)} thí nghiệm trên tập Val",
+        )
     st.caption("ROC-AUC / Gini / KS: càng cao càng tốt · Log-loss / Brier / Tổng chi phí: càng thấp càng tốt.")
 
     st.markdown('<div class="export-bar">', unsafe_allow_html=True)
@@ -843,8 +1015,8 @@ def mlp_b5_b65():
     st.markdown(
         """
         <div class="exec-card teal-accent">
-          <div class="exec-card-title">Tổng hợp thực nghiệm Role C + D (Khối B5, B6.5 &amp; R2)</div>
-          <p class="exec-card-body">Hiển thị trực tiếp kết quả sinh ra từ <code>run_mlp.py --seed 2033</code> và <code>src/pd_analysis.py</code> trên tập Val đã khóa.</p>
+          <div class="exec-card-title">Tổng hợp thực nghiệm Khối B5, B6.5 &amp; R2</div>
+          <p class="exec-card-body">Hiển thị trực tiếp kết quả sinh ra từ <code>run_mlp.py --seed 2033</code> và <code>run_credit_risk.py --seed 2033</code> trên tập Val đã khóa.</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -865,7 +1037,12 @@ def mlp_b5_b65():
             c1.metric("Kiến trúc kiểm tra", f"{grad_df['config'].nunique()} mạng")
             c2.metric("Sai số tương đối lớn nhất", f"{max_err:.2e}")
             c3.metric("Ngưỡng B5.2 (≤ 1e-6)", "ĐẠT 100%" if all_pass else "CẦN KIỂM TRA")
-            st.dataframe(grad_df, hide_index=True, width="stretch")
+            st.dataframe(
+                grad_df,
+                hide_index=True,
+                width="stretch",
+                alt="Bảng sai số đạo hàm giải tích so với sai phân hữu hạn trung tâm qua các ma trận trọng số và bias của MLP",
+            )
 
     with t_matrix:
         mat_df = table_file("b5_val_experiments.csv", required=False)
@@ -890,20 +1067,41 @@ def mlp_b5_b65():
                 labels={"roc_auc": "Val ROC-AUC", "experiment_id": "Thí nghiệm B5", "group": "Nhóm thí nghiệm"},
                 title="So sánh Val ROC-AUC qua 12 cấu hình MLP (lưu ý init_zeros = 0,5000 do lỗi đối xứng)",
             )
-            fig.update_traces(textposition="outside")
-            chart(fig, height=430)
+            fig.update_traces(textposition="outside", cliponaxis=False)
+            fig.update_xaxes(range=[0.0, float(plot_df["roc_auc"].max()) * 1.14])
+            chart(
+                fig,
+                height=440,
+                alt=f"So sánh ROC-AUC trên tập Val qua 12 cấu hình MLP, cao nhất là {best_row['experiment_id']} đạt {best_row['roc_auc']:.4f} và thấp nhất là init_zeros đạt 0,5000",
+            )
 
-            st.dataframe(mat_df, hide_index=True, width="stretch")
+            st.dataframe(
+                mat_df,
+                hide_index=True,
+                width="stretch",
+                alt="Bảng kết quả chi tiết trên tập Val của 12 cấu hình MLP về kiến trúc, hàm kích hoạt, khởi tạo, tối ưu và đối chứng scikit-learn",
+            )
 
             img_left, img_right = st.columns(2, gap="large")
-            for col, fname, caption in [
-                (img_left, "b5_learning_curves.png", "Đường học Train vs Val (Best MLP & Early Stopping)"),
-                (img_right, "b5_init_optimizer.png", "So sánh Khởi tạo (Zeros/Xavier/He) & Tối ưu (SGD/Momentum)"),
-            ]:
+            b5_img_specs = [
+                (
+                    img_left,
+                    "b5_learning_curves.png",
+                    "Đường học Train vs Val (Best MLP & Early Stopping)",
+                    "Đường cong Binary Cross-Entropy trên Train và Val cho thấy L2 kết hợp Early Stopping ngăn quá khớp hiệu quả so với mạng không chính quy hóa",
+                ),
+                (
+                    img_right,
+                    "b5_init_optimizer.png",
+                    "So sánh Khởi tạo (Zeros/Xavier/He) & Tối ưu (SGD/Momentum)",
+                    "Khởi tạo Zeros bị kẹt không giảm được loss do lỗi đối xứng, trong khi He và Momentum 0.9 hội tụ nhanh nhất trên mạng ReLU",
+                ),
+            ]
+            for col, fname, caption, img_alt in b5_img_specs:
                 p_img = ROOT / "results/figures" / fname
                 with col:
                     if p_img.exists():
-                        st.image(str(p_img), caption=caption, width="stretch")
+                        st.image(str(p_img), caption=caption, width="stretch", alt=img_alt)
 
     with t_b65:
         b65_df = table_file("b65_mlp_feature_sets.csv", required=False)
@@ -929,30 +1127,89 @@ def mlp_b5_b65():
                 xaxis_title="Bộ đặc trưng",
                 yaxis_title="Val ROC-AUC",
             )
-            chart(ci_fig, height=370)
-            st.dataframe(b65_df, hide_index=True, width="stretch")
+            chart(
+                ci_fig,
+                height=370,
+                alt="So sánh ROC-AUC và khoảng tin cậy Bootstrap 95% của MLP trên 4 bộ đặc trưng: gốc, thêm 7 biến mới, PCA và chọn lọc IV",
+            )
+            st.dataframe(
+                b65_df,
+                hide_index=True,
+                width="stretch",
+                alt="Bảng so sánh chỉ số ROC-AUC, khoảng tin cậy 95%, Gini, KS, Log-loss và Brier của MLP trên 4 bộ đặc trưng B6.5",
+            )
             st.caption(
-                "Nhận xét Hughes: Bộ (ii) 94 cột giảm nhẹ AUC (0,7836) do dư thừa/đa cộng tuyến; "
-                "sau khi nén PCA (iii: 0,7869) hoặc chọn lọc IV (iv: 0,7890), khả năng tổng quát hóa tăng rõ rệt."
+                "Nhận xét B6.5: Bộ (ii) 94 cột giảm nhẹ AUC (0,7836) do dư thừa/đa cộng tuyến; "
+                "sau khi nén PCA (iii: 0,7869) hoặc chọn lọc IV (iv: 0,7890), khả năng tổng quát hóa trên Val cải thiện."
             )
 
     with t_r2:
-        r2_img = ROOT / "results/figures/r2_pd_val_check.png"
-        if r2_img.exists():
-            st.image(
-                str(r2_img),
-                caption="R2 · Sorting Smoothing Method (cửa sổ 101 mẫu, n=50) & Reliability Diagram trên Val",
+        r2_df = table_file("r2_pd_val.csv", required=False)
+        if r2_df is not None and not r2_df.empty:
+            best_r2_row = r2_df.loc[r2_df["r2"].idxmax()]
+            c1, c2, c3 = st.columns(3)
+            c1.metric(
+                f"R² cao nhất ({best_r2_row['model']})",
+                f"{best_r2_row['r2']:.4f}",
+            )
+            c2.metric(
+                f"Hệ số OLS ({best_r2_row['model']})",
+                f"A = {best_r2_row['intercept_A']:.4f} · B = {best_r2_row['slope_B']:.4f}",
+            )
+            c3.metric(
+                "Brier Score thấp nhất",
+                f"{r2_df['brier'].min():.4f}",
+            )
+            st.dataframe(
+                r2_df,
+                hide_index=True,
                 width="stretch",
+                alt="Bảng kết quả hồi quy Sorting Smoothing R2, hệ số chặn A, hệ số góc B và Brier score của Logistic, Scorecard và MLP trên tập Val",
+            )
+            st.download_button(
+                "Tải bảng R2 · CSV",
+                lambda f=r2_df: csv_bytes(f),
+                "r2_pd_val.csv",
+                "text/csv",
+                key="download_r2_pd_val_csv",
+                on_click="ignore",
+            )
+
+        r2_candidates = [
+            (
+                ROOT / "results/figures/r2_pd_val.png",
+                "r2_pd_val.png",
+                "R2 · Sorting Smoothing Method (cửa sổ 101 mẫu, n = 50) & Reliability Diagram (10 bin) trên tập Val",
+                "Đồ thị phân tán Sorting Smoothing và biểu đồ độ tin cậy 10 bin so sánh chất lượng hiệu chỉnh xác suất PD của Logistic, Scorecard và MLP trên tập Val",
+            ),
+            (
+                ROOT / "results/figures/r2_pd_val_check.png",
+                "r2_pd_val_check.png",
+                "R2 · Sorting Smoothing Method (cửa sổ 101 mẫu, n = 50) & Reliability Diagram trên Val",
+                "Đồ thị phân tán Sorting Smoothing và biểu đồ độ tin cậy kiểm tra hiệu chỉnh xác suất PD của NumpyMLP trên tập Val",
+            ),
+        ]
+        found_r2_img = next((item for item in r2_candidates if item[0].exists()), None)
+        if found_r2_img is not None:
+            r2_img_path, r2_img_name, r2_caption, r2_alt = found_r2_img
+            st.image(
+                str(r2_img_path),
+                caption=r2_caption,
+                width="stretch",
+                alt=r2_alt,
             )
             st.download_button(
                 "Tải hình R2 · PNG",
-                lambda: r2_img.read_bytes(),
-                "r2_pd_val_check.png",
+                lambda p=r2_img_path: p.read_bytes(),
+                r2_img_name,
                 "image/png",
                 on_click="ignore",
             )
         else:
-            st.info("Chưa có results/figures/r2_pd_val_check.png. Chạy `python -m src.pd_analysis` để tạo biểu đồ.")
+            st.info(
+                "Chưa có biểu đồ chẩn đoán R2 (`results/figures/r2_pd_val.png`). "
+                "Chạy `python run_credit_risk.py --seed 2033` (hoặc `python -m src.pd_analysis`) để tạo biểu đồ."
+            )
 
 
 # ---------------------------------------------------------------------------

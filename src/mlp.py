@@ -169,6 +169,7 @@ class NumpyMLP:
         self.history_ = []
         self.best_epoch_ = None
         self.best_val_loss_ = None
+        self.status_ = None
 
     def _init_params(self, input_dim):
         """Khởi tạo danh sách ma trận trọng số W_l và vector bias b_l."""
@@ -340,6 +341,9 @@ class NumpyMLP:
 
         rng = np.random.default_rng(self.seed)
         self.history_ = []
+        self.best_epoch_ = None
+        self.best_val_loss_ = None
+        self.status_ = "max_epochs"
 
         use_early_stopping = self.early_stopping and has_val
         best_val_loss = np.inf
@@ -349,42 +353,57 @@ class NumpyMLP:
         no_improve_epochs = 0
 
         for epoch in range(1, self.epochs + 1):
+            prev_weights = [W.copy() for W in self.weights_]
+            prev_biases = [b.copy() for b in self.biases_]
             # Trộn ngẫu nhiên thứ tự mẫu ở đầu mỗi epoch
             perm = rng.permutation(n_samples)
 
-            for start in range(0, n_samples, self.batch_size):
-                end = start + self.batch_size
-                batch_idx = perm[start:end]
+            with np.errstate(over="ignore", invalid="ignore"):
+                for start in range(0, n_samples, self.batch_size):
+                    end = start + self.batch_size
+                    batch_idx = perm[start:end]
 
-                X_batch = X_train[batch_idx]
-                y_batch = y_train[batch_idx]
+                    X_batch = X_train[batch_idx]
+                    y_batch = y_train[batch_idx]
 
-                # Bước 1: Forward
-                _, cache = self._forward(X_batch)
+                    # Bước 1: Forward
+                    _, cache = self._forward(X_batch)
 
-                # Bước 2: Backward (BP1-BP4)
-                grads_W, grads_b = self._backward(X_batch, y_batch, cache)
+                    # Bước 2: Backward (BP1-BP4)
+                    grads_W, grads_b = self._backward(X_batch, y_batch, cache)
 
-                # Bước 3: Cập nhật tham số (SGD hoặc Momentum heavy-ball)
-                for layer_idx in range(num_layers):
-                    if self.optimizer == "sgd":
-                        self.weights_[layer_idx] = self.weights_[layer_idx] - self.lr * grads_W[layer_idx]
-                        self.biases_[layer_idx] = self.biases_[layer_idx] - self.lr * grads_b[layer_idx]
-                    else:
-                        v_W[layer_idx] = self.momentum * v_W[layer_idx] + grads_W[layer_idx]
-                        v_b[layer_idx] = self.momentum * v_b[layer_idx] + grads_b[layer_idx]
-                        self.weights_[layer_idx] = self.weights_[layer_idx] - self.lr * v_W[layer_idx]
-                        self.biases_[layer_idx] = self.biases_[layer_idx] - self.lr * v_b[layer_idx]
+                    # Bước 3: Cập nhật tham số (SGD hoặc Momentum heavy-ball)
+                    for layer_idx in range(num_layers):
+                        if self.optimizer == "sgd":
+                            self.weights_[layer_idx] = self.weights_[layer_idx] - self.lr * grads_W[layer_idx]
+                            self.biases_[layer_idx] = self.biases_[layer_idx] - self.lr * grads_b[layer_idx]
+                        else:
+                            v_W[layer_idx] = self.momentum * v_W[layer_idx] + grads_W[layer_idx]
+                            v_b[layer_idx] = self.momentum * v_b[layer_idx] + grads_b[layer_idx]
+                            self.weights_[layer_idx] = self.weights_[layer_idx] - self.lr * v_W[layer_idx]
+                            self.biases_[layer_idx] = self.biases_[layer_idx] - self.lr * v_b[layer_idx]
 
-            # Đánh giá loss cuối epoch trên toàn bộ Train (và Val nếu có)
-            train_probs, _ = self._forward(X_train)
-            train_loss, train_objective = self.compute_loss(y_train, train_probs, include_l2=True)
+                # Đánh giá loss cuối epoch trên toàn bộ Train (và Val nếu có)
+                train_probs, _ = self._forward(X_train)
+                train_loss, train_objective = self.compute_loss(y_train, train_probs, include_l2=True)
 
-            if has_val:
-                val_probs, _ = self._forward(X_val_arr)
-                val_loss, _ = self.compute_loss(y_val_arr, val_probs, include_l2=False)
-            else:
-                val_loss = None
+                if has_val:
+                    val_probs, _ = self._forward(X_val_arr)
+                    val_loss, _ = self.compute_loss(y_val_arr, val_probs, include_l2=False)
+                else:
+                    val_loss = None
+
+            weights_finite = all(np.isfinite(W).all() for W in self.weights_) and all(
+                np.isfinite(b).all() for b in self.biases_
+            )
+            losses_finite = np.isfinite(train_loss) and np.isfinite(train_objective) and (
+                not has_val or np.isfinite(val_loss)
+            )
+            if not (weights_finite and losses_finite):
+                self.weights_ = prev_weights
+                self.biases_ = prev_biases
+                self.status_ = "non_finite_update"
+                break
 
             self.history_.append(
                 {
@@ -406,6 +425,7 @@ class NumpyMLP:
                 else:
                     no_improve_epochs += 1
                     if no_improve_epochs >= self.patience:
+                        self.status_ = "early_stopped"
                         break
 
         # Khôi phục trọng số tốt nhất nếu dùng Early Stopping

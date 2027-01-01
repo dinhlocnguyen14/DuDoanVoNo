@@ -34,14 +34,32 @@ class Experiment:
         return "pd" if "pd" in self.predictions else "decision"
 
 
-def validate_experiment(metadata, metrics, predictions, root=ROOT):
-    """Validate all Val rows against the locked split before displaying results."""
+@dataclass
+class _ValidationContext:
+    config: dict
+    lock: dict
+    val_ids: np.ndarray
+    val_y: np.ndarray
+
+
+def _build_validation_context(root):
     root = Path(root)
     config = read_json(root / "config.json")
     lock = read_json(root / "data/processed/split_lock.json")
     manifest_path = root / "data/processed/split_manifest.csv"
     if hashlib.sha256(manifest_path.read_bytes()).hexdigest() != lock["split_manifest_sha256"]:
         raise ValueError("Hash split_manifest.csv không khớp bộ chia đã khóa.")
+    manifest = pd.read_csv(manifest_path)
+    val_ids = manifest.loc[manifest.split == "val"].sort_values("position").ID.to_numpy()
+    val = pd.read_csv(root / "data/processed/val.csv", usecols=["ID", "default"]).set_index("ID")
+    val_y = val.loc[val_ids, "default"].to_numpy()
+    return _ValidationContext(config=config, lock=lock, val_ids=val_ids, val_y=val_y)
+
+
+def validate_experiment(metadata, metrics, predictions, root=ROOT, *, _context=None):
+    """Validate all Val rows against the locked split before displaying results."""
+    ctx = _build_validation_context(root) if _context is None else _context
+    config, lock, ids, expected_y = ctx.config, ctx.lock, ctx.val_ids, ctx.val_y
     for key in ("source_sha256", "split_manifest_sha256"):
         if metadata.get(key) != lock[key]:
             raise ValueError(f"Metadata: {key} không khớp bộ chia.")
@@ -61,13 +79,10 @@ def validate_experiment(metadata, metrics, predictions, root=ROOT):
     score = scores[0]
     if list(predictions.columns) != ["ID", "y", score, "predicted", "threshold"]:
         raise ValueError("Sai cột/thứ tự dự đoán: ID,y,pd hoặc decision,predicted,threshold.")
-    manifest = pd.read_csv(manifest_path)
-    ids = manifest.loc[manifest.split == "val"].sort_values("position").ID.to_numpy()
     p = predictions
     if len(p) != 6000 or p.ID.duplicated().any() or not np.array_equal(p.ID, ids):
         raise ValueError("Dự đoán phải đủ 6.000 ID Val đúng thứ tự manifest.")
-    val = pd.read_csv(root / "data/processed/val.csv", usecols=["ID", "default"]).set_index("ID")
-    if not np.array_equal(p.y, val.loc[ids, "default"]):
+    if not np.array_equal(p.y, expected_y):
         raise ValueError("Nhãn y không khớp Val.")
     threshold = float(metrics["threshold"])
     if not np.isfinite(threshold) or not (p.threshold == threshold).all():
@@ -92,6 +107,10 @@ def load_experiments(root=ROOT):
     root = Path(root)
     experiments, errors = {}, []
     try:
+        ctx = _build_validation_context(root)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return {}, [f"Split lock/Val: {exc}"]
+    try:
         run = read_json(root / "results/run_metadata.json")
         rows = pd.read_csv(root / "results/tables/baseline_val_metrics.csv")
         if len(rows) != 1:
@@ -105,7 +124,7 @@ def load_experiments(root=ROOT):
         p = pd.read_csv(root / "results/tables/baseline_val_predictions.csv")
         p["predicted"] = (p.pd >= metrics["threshold"]).astype(int)
         p["threshold"] = metrics["threshold"]
-        experiments[meta["experiment_id"]] = validate_experiment(meta, metrics, p, root)
+        experiments[meta["experiment_id"]] = validate_experiment(meta, metrics, p, root, _context=ctx)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         errors.append(f"Baseline: {exc}")
     for folder in sorted((root / "results/experiments").glob("*")):
@@ -119,7 +138,7 @@ def load_experiments(root=ROOT):
             if len(metrics) != 1:
                 raise ValueError("metrics.csv phải có một dòng cho ngưỡng chính thức.")
             exp = validate_experiment(meta, metrics.iloc[0].to_dict(),
-                                      pd.read_csv(folder / "predictions.csv"), root)
+                                      pd.read_csv(folder / "predictions.csv"), root, _context=ctx)
             curve_path = folder / "learning_curve.csv"
             if curve_path.exists():
                 curve = pd.read_csv(curve_path)

@@ -21,6 +21,18 @@ from src.credit_risk_experiments import evaluate_bundle, write_report
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _matches_code_digest(raw_bytes, digest, lf_digest=None):
+    if hashlib.sha256(raw_bytes).hexdigest() == digest:
+        return True
+    lf_bytes = raw_bytes.replace(b"\r\n", b"\n")
+    if lf_digest is not None and hashlib.sha256(lf_bytes).hexdigest() == lf_digest:
+        return True
+    if hashlib.sha256(lf_bytes).hexdigest() == digest:
+        return True
+    crlf_bytes = lf_bytes.replace(b"\n", b"\r\n")
+    return hashlib.sha256(crlf_bytes).hexdigest() == digest
+
+
 def verify_frozen(processed, results):
     """Validate provenance before opening Test or reserving the evaluation."""
     processed, results = Path(processed), Path(results)
@@ -33,9 +45,14 @@ def verify_frozen(processed, results):
     path = results / "artifacts/credit_risk_bundle.joblib"
     if hashlib.sha256(path.read_bytes()).hexdigest() != freeze["bundle_sha256"]:
         raise ValueError("Frozen bundle changed; do not evaluate Test.")
+    lf_map = freeze.get("code_lf_sha256") or {}
     for name, digest in freeze["code_sha256"].items():
-        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"Code changed since freeze: {name}")
+        norm_name = name.replace("\\", "/")
+        code_path = ROOT.joinpath(*norm_name.split("/"))
+        raw_bytes = code_path.read_bytes()
+        lf_digest = lf_map.get(norm_name) or lf_map.get(name)
+        if not _matches_code_digest(raw_bytes, digest, lf_digest):
+            raise ValueError(f"Code changed since freeze: {norm_name}")
     bundle = joblib.load(path)
     if bundle["lock"] != lock or bundle["thresholds"] != freeze["thresholds"] or list(bundle["models"]) != freeze["models"]:
         raise ValueError("Frozen model contents disagree with manifest.")

@@ -11,6 +11,17 @@ from src.optim_linear import LogisticRegression
 from src.woe import WoEBinner, DEFAULT_WOE_FEATURES
 
 
+def _groups_iv(groups):
+    """Compute total smoothed IV of candidate merged groups to break equal-bin-count ties."""
+    if len(groups) <= 1:
+        return 0.0
+    good = np.array([g["good"] for g in groups], dtype=float)
+    bad = np.array([g["bad"] for g in groups], dtype=float)
+    pg = (good + 0.5) / (good.sum() + 0.5 * len(groups))
+    pb = (bad + 0.5) / (bad.sum() + 0.5 * len(groups))
+    return float(((pg - pb) * np.log(pg / pb)).sum())
+
+
 class Scorecard:
     """Score = offset - factor * logit(PD); larger scores mean lower risk.
 
@@ -57,7 +68,11 @@ class Scorecard:
                                            good=a["good"] + b["good"], bad=a["bad"] + b["bad"])]
                 return groups
 
-            groups = original if categorical else max([merge(1), merge(-1)], key=len)
+            groups = (
+                original
+                if categorical
+                else max([merge(1), merge(-1)], key=lambda cand: (len(cand), _groups_iv(cand)))
+            )
             good = np.array([g["good"] for g in groups], dtype=float)
             bad = np.array([g["bad"] for g in groups], dtype=float)
             pg, pb = (good + .5) / (good.sum() + .5 * len(groups)), (bad + .5) / (bad.sum() + .5 * len(groups))
@@ -70,7 +85,7 @@ class Scorecard:
             self.binner_.woe_maps_[feature] = mapping
             reason = ("Nominal EDUCATION; no numeric ordering." if feature == "EDUCATION" else
                       "PAY -2/0 meanings unverified; retain codes separately, no global ordinal constraint."
-                      if categorical else "Adjacent Train bins merged; direction retains most bins; ties increasing.")
+                      if categorical else "Adjacent Train bins merged; direction retains most bins; ties broken by IV, then increasing.")
             checks.append(dict(feature=feature, n_bins=len(groups), iv=float(iv.sum()),
                                monotonic_required=not categorical,
                                is_monotonic=bool(np.all(np.diff(woe) >= -1e-12) or np.all(np.diff(woe) <= 1e-12)),

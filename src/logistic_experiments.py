@@ -147,6 +147,8 @@ def run_logistic(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "re
     if l2 <= 0 or not np.isfinite(l2):
         raise ValueError("The B3 comparison requires positive finite L2; a separate no-L2 control is included.")
     output, processed = Path(output_dir).resolve(), Path(processed_dir).resolve()
+    if (processed / "final_test_evaluation.json").exists():
+        raise ValueError("Test evaluation was reserved/performed; preserve the frozen study.")
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     if seed != config["seed"] or seed != 2026 + config["group"]:
         raise ValueError("B3 seed must match the project group and configuration.")

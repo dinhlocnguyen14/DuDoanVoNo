@@ -189,6 +189,16 @@ class TestEngineeredFeaturesAndScores(unittest.TestCase):
 
         x_const = np.array([5.0, 5.0, 5.0, 5.0])
         self.assertEqual(fisher_score(x_const, y), 0.0)
+        # Single-sample class returns 0.0 without NaN or warning
+        self.assertEqual(fisher_score(np.array([1.0, 2.0, 5.0]), np.array([0, 0, 1])), 0.0)
+
+    def test_zero_limit_bal_produces_finite_zero_utilization(self):
+        raw = _make_sample_credit_df()
+        raw.loc[0, "LIMIT_BAL"] = 0.0
+        fe = add_engineered_features(raw)
+        self.assertEqual(fe.loc[0, "UTIL_RATE_1"], 0.0)
+        self.assertEqual(fe.loc[0, "UTIL_RATE_MEAN_6M"], 0.0)
+        self.assertTrue(np.isfinite(fe[ENGINEERED_COLUMNS].to_numpy()).all())
 
     def test_compute_iv_and_rank_features(self):
         rng = np.random.default_rng(2033)
@@ -252,13 +262,17 @@ class TestNumpyPCAAndLDA(unittest.TestCase):
         self.assertGreaterEqual(float(my_lda.mean_1_ @ my_lda.w_), float(my_lda.mean_0_ @ my_lda.w_))
 
     def test_numpy_lda_handles_singular_within_scatter(self):
-        # 2 cot giong het nhau -> ma tran S_W suy bien, phai tu dong cong 1e-3 * I
+        # 2 cot giong het nhau (ke ca co nhieu so hoc 1e-14) -> S_W suy bien, tu dong cong 1e-3 * I
         X = np.array([[1.0, 1.0], [2.0, 2.0], [5.0, 5.0], [6.0, 6.0]])
         y = np.array([0, 0, 1, 1])
         lda = NumpyLDA().fit(X, y)
         z = lda.transform(X)
         self.assertEqual(z.shape, (4, 1))
         self.assertTrue(np.isfinite(z).all())
+
+        X_noisy = X + np.array([[0.0, 1e-14], [0.0, -1e-14], [0.0, 1e-14], [0.0, -1e-14]])
+        lda_noisy = NumpyLDA().fit(X_noisy, y)
+        self.assertGreater(float(np.abs(lda.w_ @ lda_noisy.w_)), 0.999999)
 
 
 class TestFeatureSelectionB64(unittest.TestCase):
@@ -327,6 +341,34 @@ class TestFeatureSelectionB64(unittest.TestCase):
         # Chi giu cac cot co abs_coef > tol
         expected_selected = coef_df[coef_df["abs_coef"] > 1e-4]["feature"].tolist()
         self.assertEqual(selected, expected_selected)
+
+    def test_nominal_woe_encoding_in_sfs_and_l1_is_invariant_to_category_relabeling(self):
+        # Doi nhan ma so nguyen cua EDUCATION (vi du 1->100, 2->-50, 3->999) khong duoc lam thay doi
+        # ket qua cua SFS va L1 vi bien dinh danh duoc ma hoa WoE thay vi dua truc tiep so nguyen vao Logistic.
+        rng = np.random.default_rng(2033)
+        n = 300
+        edu_codes = rng.choice([1, 2, 3], size=n)
+        prob = np.where(edu_codes == 2, 0.8, 0.2)
+        y = (rng.uniform(size=n) < prob).astype(int)
+        df_a = pd.DataFrame(
+            {
+                "EDUCATION": edu_codes,
+                "NOISE": rng.normal(size=n),
+                TARGET: y,
+            }
+        )
+        df_b = df_a.copy()
+        df_b["EDUCATION"] = df_b["EDUCATION"].map({1: 100, 2: -50, 3: 999})
+
+        sfs_a, hist_a = select_by_sfs(df_a, ["EDUCATION", "NOISE"], max_features=2, seed=2033)
+        sfs_b, hist_b = select_by_sfs(df_b, ["EDUCATION", "NOISE"], max_features=2, seed=2033)
+        self.assertEqual(sfs_a, sfs_b)
+        pd.testing.assert_frame_equal(hist_a, hist_b)
+
+        l1_a, coef_a = select_by_l1(df_a, ["EDUCATION", "NOISE"], C=0.2, seed=2033)
+        l1_b, coef_b = select_by_l1(df_b, ["EDUCATION", "NOISE"], C=0.2, seed=2033)
+        self.assertEqual(l1_a, l1_b)
+        np.testing.assert_allclose(coef_a["abs_coef"].to_numpy(), coef_b["abs_coef"].to_numpy(), atol=1e-12)
 
 
 if __name__ == "__main__":

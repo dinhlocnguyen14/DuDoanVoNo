@@ -15,14 +15,15 @@ import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
-from src.logistic_experiments import load_inputs
-from src.mlp_experiments import build_b65_feature_sets
+from src.logistic_experiments import load_inputs, run_logistic
+from src.mlp_experiments import build_b65_feature_sets, run_mlp
+from src.perceptron_experiments import run_perceptron
 from src.data_prep import FEATURE_COLUMNS, TARGET, load_split
-from src.final_evaluation import run_final, verify_frozen
+from src.final_evaluation import _matches_code_digest, run_final, verify_frozen
 from src.hand_calc import verify_b7_1_linear
 from src.linear_features import LinearFeatureMap
 from src.credit_risk_experiments import model_scores, paired_auc_difference, evaluate_bundle
-from src.scorecard import Scorecard
+from src.scorecard import Scorecard, _groups_iv
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -82,6 +83,15 @@ class ScorecardContracts(unittest.TestCase):
         self.assertEqual(left.binner_.woe_maps_, right.binner_.woe_maps_)
         self.assertTrue(np.isfinite([r["val_loss"] for r in left.model_.history_]).all())
 
+    def test_monotone_merge_tie_breaker_prefers_higher_iv(self):
+        # 3 bins where both increasing and decreasing merges retain 2 bins,
+        # but decreasing direction preserves much higher predictive IV.
+        low_iv_groups = [{"keys": ["b0"], "good": 10, "bad": 15}, {"keys": ["b1", "b2"], "good": 550, "bad": 550}]
+        high_iv_groups = [{"keys": ["b0", "b1"], "good": 510, "bad": 65}, {"keys": ["b2"], "good": 50, "bad": 500}]
+        chosen = max([low_iv_groups, high_iv_groups], key=lambda cand: (len(cand), _groups_iv(cand)))
+        self.assertEqual(chosen, high_iv_groups)
+        self.assertGreater(_groups_iv(high_iv_groups), 1.0)
+
 
 class LinearIntegrationContracts(unittest.TestCase):
     def test_hand_gd_known_gradient_and_pla_zero_margin_update(self):
@@ -124,6 +134,24 @@ class FinalEvaluationContracts(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run_final(confirm_frozen=False)
             load.assert_not_called()
+
+    def test_individual_runners_reject_execution_after_final_test_marker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            proc = Path(directory)
+            (proc / "final_test_evaluation.json").write_text('{"status": "completed"}', encoding="utf-8")
+            for runner in (run_logistic, run_perceptron, run_mlp):
+                with self.subTest(runner=runner.__name__):
+                    with self.assertRaisesRegex(ValueError, "Test evaluation was reserved"):
+                        runner(processed_dir=proc, output_dir=proc, seed=2033)
+
+    def test_crlf_and_lf_code_digest_compatibility(self):
+        lf_bytes = b"line1\nline2\n"
+        crlf_bytes = b"line1\r\nline2\r\n"
+        crlf_sha = hashlib.sha256(crlf_bytes).hexdigest()
+        lf_sha = hashlib.sha256(lf_bytes).hexdigest()
+        self.assertTrue(_matches_code_digest(lf_bytes, crlf_sha, lf_sha))
+        self.assertTrue(_matches_code_digest(crlf_bytes, lf_sha))
+        self.assertFalse(_matches_code_digest(b"tampered\nline2\n", crlf_sha, lf_sha))
 
     def test_final_reads_once_and_rejects_repeat(self):
         with tempfile.TemporaryDirectory() as directory:

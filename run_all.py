@@ -141,7 +141,7 @@ def main(argv=None):
         **identity, "stage": config["stage"], "completed_at_utc": datetime.now(timezone.utc).isoformat(),
         "runtime_seconds_excluding_download": elapsed, "python": platform.python_version(),
         "platform": platform.platform(), "packages": {p: importlib.metadata.version(p) for p in packages},
-        "code_sha256": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in code_paths},
+        "code_sha256": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in code_paths},
         "output_dir": str(output), "processed_dir": str(processed),
         "test_used_for_training_or_evaluation": False, "remaining": ["B3/B4/B5", "B6/B7", "R1-R4", "final Test evaluation", "final report"],
     })

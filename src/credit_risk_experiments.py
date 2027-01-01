@@ -368,7 +368,11 @@ def run_credit_risk(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / 
             model_configs[name].update(feature_set=predictor.transformer.kind,
                                        exclude_sensitive=predictor.transformer.exclude_sensitive)
     manifest = {**lock, "bundle_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                "code_sha256": {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in source_files},
+                "code_sha256": {p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in source_files},
+                "code_lf_sha256": {
+                    p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+                    for p in source_files
+                },
                 "models": list(models), "model_configs": model_configs, "environment": common["environment"],
                 "thresholds": thresholds, "threshold_selection_split": "val",
                 "created_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -377,6 +381,8 @@ def run_credit_risk(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / 
     save_json(output / "credit_risk_freeze.json", manifest)
     trace_path = output / "tables/artifact_trace.csv"
     trace = pd.read_csv(trace_path) if trace_path.exists() else pd.DataFrame(columns=["producer"])
+    if "artifact" in trace.columns:
+        trace["artifact"] = trace["artifact"].astype(str).str.replace("\\", "/", regex=False)
     trace = trace[~trace.producer.eq("src/credit_risk_experiments.py:run_credit_risk")]
     names = [p for p in (output / "tables").glob("*.csv") if p.name.endswith("_val.csv") or p.name.startswith(("b65_logistic", "r1_", "b7_", "credit_risk_"))]
     names += [output / "credit_risk_freeze.json", output / "credit_risk_report_val.html", output / "credit_risk_progress.pdf", path, output / "b7_1_verification.json"]
@@ -388,10 +394,11 @@ def run_credit_risk(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / 
     for folder in list((output / "experiments").glob("CREDIT_*")) + list((output / "experiments").glob("b5_*")):
         names += [p for p in folder.iterdir() if p.is_file()]
     names = sorted(set(names))
-    extra = pd.DataFrame([dict(artifact=str(p.relative_to(output)), requirement="CreditRisk B6.5/B7/R1-R4/B9", split="train/val",
+    extra = pd.DataFrame([dict(artifact=p.relative_to(output).as_posix(), requirement="CreditRisk B6.5/B7/R1-R4/B9", split="train/val",
                                producer="src/credit_risk_experiments.py:run_credit_risk", seed=seed,
                                source_sha256=lock["source_sha256"], config="credit_risk_freeze.json") for p in names])
-    pd.concat([trace, extra], ignore_index=True).to_csv(trace_path, index=False)
+    combined_trace = pd.concat([trace, extra], ignore_index=True).drop_duplicates(subset=["artifact"], keep="last")
+    combined_trace.to_csv(trace_path, index=False)
     print(f"CreditRisk delivery complete on Val in {manifest['runtime_seconds']:.1f}s", flush=True)
     return manifest
 

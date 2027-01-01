@@ -362,12 +362,14 @@ def run_mlp(processed_dir=ROOT / "data/processed", output_dir=ROOT / "results", 
     """Chạy đầy đủ B5.2–B5.5 và B6.5 trên bộ chia đã khóa; trả về dict kết quả tóm tắt."""
     processed = Path(processed_dir).resolve()
     output = Path(output_dir).resolve()
+    if (processed / "final_test_evaluation.json").exists():
+        raise ValueError("Test evaluation was reserved/performed; preserve the frozen study.")
 
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     if seed != config["seed"] or seed != 2026 + config["group"]:
         raise ValueError("Seed B5 phải khớp với config.json của nhóm (2033).")
 
-    for sub in ["tables", "figures", "experiments"]:
+    for sub in ["tables", "figures", "experiments", "artifacts"]:
         (output / sub).mkdir(parents=True, exist_ok=True)
 
     total_started = time.perf_counter()
@@ -638,12 +640,14 @@ def run_mlp(processed_dir=ROOT / "data/processed", output_dir=ROOT / "results", 
     }
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description="Chạy thí nghiệm B5 (MLP) và B6.5 trên bộ chia đã khóa.")
+    parser.add_argument("--processed-dir", type=Path, default=ROOT / "data/processed")
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "results")
     parser.add_argument("--seed", type=int, default=2033, help="Hạt giống của nhóm (mặc định: 2033).")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
-    summary = run_mlp(seed=args.seed)
+    summary = run_mlp(processed_dir=args.processed_dir, output_dir=args.output_dir, seed=args.seed)
 
     print("\n=== TÓM TẮT B5 (VAL) ===")
     cols_b5 = ["experiment_id", "hidden_sizes", "activation", "init", "optimizer", "l2", "roc_auc", "log_loss", "runtime_seconds"]

@@ -157,6 +157,8 @@ def run_perceptron(*, processed_dir=ROOT / "data/processed", output_dir=ROOT / "
     if not np.isfinite(lp_seconds) or lp_seconds <= 0:
         raise ValueError("lp_seconds must be positive and finite.")
     output, processed = Path(output_dir).resolve(), Path(processed_dir).resolve()
+    if (processed / "final_test_evaluation.json").exists():
+        raise ValueError("Test evaluation was reserved/performed; preserve the frozen study.")
     source = output if input_dir is None else Path(input_dir).resolve()
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     if seed != config["seed"] or seed != 2026 + config["group"]:

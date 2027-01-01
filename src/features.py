@@ -21,6 +21,9 @@ from src.data_prep import (
     load_split,
 )
 
+# Biến định danh không được đưa trực tiếp dưới dạng mã nguyên vào mô hình tuyến tính (trang 15 PDF)
+NOMINAL_COLUMNS = ("SEX", "EDUCATION", "MARRIAGE")
+
 # Danh sách 7 đặc trưng mới (B6.2)
 ENGINEERED_COLUMNS = [
     # Tỷ lệ dùng hạn mức tháng gần nhất (BILL_AMT1 / LIMIT_BAL)
@@ -55,9 +58,15 @@ def fisher_score(x, y):
     """
     x_arr = np.asarray(x, dtype=np.float64)
     y_arr = np.asarray(y, dtype=np.int64)
+    if x_arr.ndim != 1 or y_arr.ndim != 1 or len(x_arr) != len(y_arr):
+        raise ValueError("x và y phải là mảng 1 chiều có cùng độ dài.")
+    if not np.isfinite(x_arr).all():
+        raise ValueError("x chứa giá trị NaN hoặc Inf.")
 
     x_non_default = x_arr[y_arr == 0]
     x_default = x_arr[y_arr == 1]
+    if len(x_non_default) < 2 or len(x_default) < 2:
+        return 0.0
 
     mu_0 = x_non_default.mean()
     mu_1 = x_default.mean()
@@ -180,10 +189,10 @@ def add_engineered_features(df):
     result = df.copy()
     limit_bal = result["LIMIT_BAL"].where(result["LIMIT_BAL"] > 0)
 
-    # 1 & 2: Tỷ lệ sử dụng hạn mục
+    # 1 & 2: Tỷ lệ sử dụng hạn mức (xử lý LIMIT_BAL <= 0 về 0.0 để không sinh NaN)
     bill_mean_6m = result[BILL_COLUMNS].mean(axis=1)
-    result["UTIL_RATE_1"] = result["BILL_AMT1"] / limit_bal
-    result["UTIL_RATE_MEAN_6M"] = bill_mean_6m / limit_bal
+    result["UTIL_RATE_1"] = (result["BILL_AMT1"] / limit_bal).fillna(0.0)
+    result["UTIL_RATE_MEAN_6M"] = (bill_mean_6m / limit_bal).fillna(0.0)
 
     # 3 & 4: Số tháng chậm trả và mục chậm trả nặng nhất
     is_late_table = result[PAY_COLUMNS] > 0
@@ -340,10 +349,16 @@ class NumpyLDA:
         if self.reg > 0.0:
             S_W = S_W + self.reg * np.eye(n_features, dtype=np.float64)
 
-        # Buoc 3: Giai he S_W * w = (m_1 - m_0); neu suy bien thi cong 1e-3 * I (khop B7.3)
+        # Buoc 3: Giai he S_W * w = (m_1 - m_0); neu suy bien (hoac gan suy bien so hoc) thi cong 1e-3 * I (khop B7.3)
         mean_diff = self.mean_1_ - self.mean_0_
+        cond = float(np.linalg.cond(S_W))
+        S_W_solve = (
+            S_W + 1e-3 * np.eye(n_features, dtype=np.float64)
+            if (not np.isfinite(cond) or cond > 1e12)
+            else S_W
+        )
         try:
-            w = np.linalg.solve(S_W, mean_diff)
+            w = np.linalg.solve(S_W_solve, mean_diff)
         except np.linalg.LinAlgError:
             S_W_reg = S_W + 1e-3 * np.eye(n_features, dtype=np.float64)
             w = np.linalg.solve(S_W_reg, mean_diff)
@@ -395,6 +410,42 @@ def select_by_iv(df_train, columns, target_col=TARGET, min_iv=0.02, top_k=None):
     return selected_columns, ranking_df
 
 
+def _encode_nominal_woe(train_df, y_train, other_df=None, nominal_columns=NOMINAL_COLUMNS, smoothing=0.5):
+    """Mã hóa WoE chỉ học trên phần Train cho các biến định danh (SEX, EDUCATION, MARRIAGE).
+
+    Đảm bảo không đưa trực tiếp mã số nguyên của biến định danh vào mô hình tuyến tính
+    (quy định trang 15 PDF), đồng thời giữ nguyên tương ứng 1-1 giữa mỗi biến gốc và 1 cột đặc trưng.
+    Mã lạ chưa từng gặp ở phần Train nhận giá trị trung tính WoE = 0.0.
+    """
+    tr_out = train_df.copy()
+    va_out = other_df.copy() if other_df is not None else None
+    y_arr = np.asarray(y_train, dtype=np.int64)
+    total_good = float(np.sum(y_arr == 0))
+    total_bad = float(np.sum(y_arr == 1))
+
+    for col in nominal_columns:
+        if col not in tr_out.columns:
+            continue
+        vals = tr_out[col].to_numpy()
+        cats = np.unique(vals)
+        n_cats = max(len(cats), 1)
+        mapping = {}
+        for cat in cats:
+            mask = vals == cat
+            good = float(np.sum(mask & (y_arr == 0)))
+            bad = float(np.sum(mask & (y_arr == 1)))
+            pg = (good + smoothing) / (total_good + smoothing * n_cats)
+            pb = (bad + smoothing) / (total_bad + smoothing * n_cats)
+            mapping[cat] = float(np.log(pg / pb))
+        tr_out[col] = tr_out[col].map(mapping).fillna(0.0).astype(np.float64)
+        if va_out is not None and col in va_out.columns:
+            va_out[col] = va_out[col].map(mapping).fillna(0.0).astype(np.float64)
+
+    if va_out is not None:
+        return tr_out, va_out
+    return tr_out
+
+
 def _evaluate_subset_cv(X_folds, y_folds, col_indices, seed):
     """Đánh giá ROC-AUC trung bình qua StratifiedKFold cho một tập con đặc trưng.
 
@@ -437,12 +488,14 @@ def select_by_sfs(
     cv_splits=3,
     seed=2033,
     min_gain=1e-4,
+    nominal_columns=NOMINAL_COLUMNS,
 ):
     """Chọn đặc trưng theo phương pháp Wrapper: Sequential Forward Selection (B6.4).
 
     Quy trình tham lam tiến (greedy forward) chỉ chạy bên trong tập Train:
         1. Chia tập Train thành cv_splits fold phân tầng (StratifiedKFold).
-        2. Trong từng fold, chuẩn hóa StandardScaler chỉ fit trên train-fold rồi biến đổi val-fold.
+        2. Trong từng fold, mã hóa WoE cho các biến định danh (SEX, EDUCATION, MARRIAGE)
+           và chuẩn hóa StandardScaler chỉ fit trên train-fold rồi biến đổi val-fold.
         3. Ở mỗi bước, thử thêm từng đặc trưng ứng viên vào tập đã chọn và chọn đặc trưng
            mang lại ROC-AUC trung bình cao nhất.
         4. Dừng sớm nếu mức tăng ROC-AUC nhỏ hơn min_gain hoặc đã đủ max_features.
@@ -451,23 +504,27 @@ def select_by_sfs(
         selected_columns: danh sách đặc trưng được chọn theo thứ tự thêm vào.
         history_df: bảng lịch sử gồm các cột [step, added_feature, cv_roc_auc, gain].
     """
-    # Bước 1: Chuẩn bị ma trận đặc trưng X và nhãn y từ tập Train
+    # Bước 1: Chuẩn bị khung đặc trưng và nhãn y từ tập Train
     candidate_columns = list(columns)
-    X_all = df_train[candidate_columns].to_numpy(dtype=np.float64)
+    df_sub = df_train[candidate_columns].reset_index(drop=True)
     y_all = df_train[target_col].to_numpy(dtype=np.int64)
 
-    # Bước 2: Chia StratifiedKFold và fit StandardScaler RIÊNG trong từng train-fold (chống rò rỉ)
-    # Lưu ý: StandardScaler chuẩn hóa độc lập từng cột nên chuẩn hóa cả ma trận trên train-fold
-    # rồi cắt cột con cho kết quả toán học giống hệt việc fit Pipeline trong từng lần thử.
+    # Bước 2: Chia StratifiedKFold; mã hóa WoE biến định danh & fit StandardScaler RIÊNG trong từng train-fold
     splitter = StratifiedKFold(n_splits=cv_splits, shuffle=True, random_state=seed)
     X_folds = []
     y_folds = []
 
-    for train_idx, val_idx in splitter.split(X_all, y_all):
-        X_tr_raw = X_all[train_idx]
-        X_va_raw = X_all[val_idx]
+    for train_idx, val_idx in splitter.split(df_sub, y_all):
         y_tr = y_all[train_idx]
         y_va = y_all[val_idx]
+        tr_enc, va_enc = _encode_nominal_woe(
+            df_sub.iloc[train_idx],
+            y_tr,
+            other_df=df_sub.iloc[val_idx],
+            nominal_columns=nominal_columns,
+        )
+        X_tr_raw = tr_enc.to_numpy(dtype=np.float64)
+        X_va_raw = va_enc.to_numpy(dtype=np.float64)
 
         scaler = StandardScaler()
         X_tr_scaled = scaler.fit_transform(X_tr_raw)
@@ -529,10 +586,20 @@ def select_by_sfs(
     return selected_columns, history_df
 
 
-def select_by_l1(df_train, columns, target_col=TARGET, C=0.05, seed=2033, tol=1e-4):
+def select_by_l1(
+    df_train,
+    columns,
+    target_col=TARGET,
+    C=0.05,
+    seed=2033,
+    tol=1e-4,
+    nominal_columns=NOMINAL_COLUMNS,
+):
     """Chọn đặc trưng theo phương pháp Embedded: Logistic Regression phạt L1 (B6.4).
 
-    Chuẩn hóa z-score và huấn luyện mô hình L1 hoàn toàn trên tập Train:
+    Mã hóa WoE cho các biến định danh (SEX, EDUCATION, MARRIAGE), chuẩn hóa z-score
+    và huấn luyện mô hình L1 hoàn toàn trên tập Train:
+        - Mã hóa WoE trên Train cho biến định danh để không đưa mã số nguyên trực tiếp vào mô hình tuyến tính.
         - Chuẩn hóa bằng StandardScaler để các hệ số cùng thang đo trước khi phạt L1.
         - Dùng l1_ratio=1 với solver='liblinear' (chuẩn của scikit-learn 1.8 cho phạt L1).
         - Phạt L1 kéo hệ số các đặc trưng ít quan trọng về đúng 0; chỉ giữ cột có |coef| > tol.
@@ -541,10 +608,11 @@ def select_by_l1(df_train, columns, target_col=TARGET, C=0.05, seed=2033, tol=1e
         selected_columns: danh sách đặc trưng được giữ lại (theo |coef| giảm dần).
         coef_df: bảng hệ số toàn bộ đặc trưng sắp xếp theo |coef| giảm dần.
     """
-    # Bước 1: Lấy dữ liệu đặc trưng X và nhãn y trên tập Train
+    # Bước 1: Mã hóa WoE biến định danh trên Train và lấy ma trận X, nhãn y
     feature_list = list(columns)
-    X_train = df_train[feature_list].to_numpy(dtype=np.float64)
     y_train = df_train[target_col].to_numpy(dtype=np.int64)
+    tr_enc = _encode_nominal_woe(df_train[feature_list], y_train, nominal_columns=nominal_columns)
+    X_train = tr_enc.to_numpy(dtype=np.float64)
 
     # Bước 2: Đóng gói Pipeline gồm StandardScaler + LogisticRegression phạt L1
     l1_pipeline = Pipeline(

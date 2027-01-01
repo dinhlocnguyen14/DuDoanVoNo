@@ -236,6 +236,23 @@ class TestInitializationAndOptimization(unittest.TestCase):
         restored_probs = model.predict_proba(X_va)
         restored_val_loss, _ = model.compute_loss(y_va, restored_probs, include_l2=False)
         self.assertAlmostEqual(restored_val_loss, model.best_val_loss_, places=12)
+        self.assertEqual(model.status_, "early_stopped")
+
+    def test_diverging_learning_rate_keeps_finite_checkpoint(self):
+        X_tr, y_tr = _make_nonlinear_dataset(n_samples=64, n_features=4, seed=2033)
+        model = NumpyMLP(
+            hidden_sizes=(8,),
+            activation="relu",
+            init="he",
+            lr=1e200,
+            l2=1.0,
+            batch_size=32,
+            epochs=4,
+            optimizer="sgd",
+            seed=2033,
+        ).fit(X_tr, y_tr)
+        self.assertEqual(model.status_, "non_finite_update")
+        self.assertTrue(np.isfinite(model.predict_proba(X_tr)).all())
 
 
 class TestApiAndMetricsCompatibility(unittest.TestCase):

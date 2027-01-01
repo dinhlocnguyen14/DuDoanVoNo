@@ -49,7 +49,7 @@ HMNC_BCCD_N07_De2/
 ## 2. Môi trường và cài đặt
 
 - Python **3.14.3** (Windows 11, 64-bit).
-- Thư viện (`requirements.txt`): `numpy==2.4.6`, `pandas==3.0.3`, `scipy==1.17.1`, `scikit-learn==1.8.0`, `matplotlib==3.11.1`, `xlrd==2.0.2`, `joblib==1.5.3`.
+- Thư viện (`requirements.txt`): `numpy==2.4.6`, `pandas==3.0.3`, `scipy==1.17.1`, `scikit-learn==1.8.0`, `matplotlib==3.11.1`, `xlrd==2.0.2`, `joblib==1.5.3`, `threadpoolctl==3.8.0`.
 
 ```bash
 python -m venv .venv
